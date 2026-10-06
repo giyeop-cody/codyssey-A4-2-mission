@@ -1,0 +1,367 @@
+"""평가 — 추출 P·R / 정규화 / 강건성 / 감성 / Ablation / 규칙 vs 통계.
+
+원칙(학습기록 03 '공통 규칙' 3건)
+1. 규칙은 **P/R 중 무엇을 팔았는지**와 함께 보고한다(정확도 단일 지표 금지).
+2. 숫자만 있으면 분석이 안 된다 → FP/FN·오분류는 **원문 + 태그**로 남긴다.
+3. Ablation 은 (점수, 오답 집합) 을 함께 낸다. 정확도가 그대로여도 오답이 교체됐을 수 있다.
+"""
+from __future__ import annotations
+
+import re
+from collections import Counter
+
+import numpy as np
+
+import corpus_extract as CE
+import corpus_sentiment as CS
+import extractors as EX
+import lexicon as LX
+import sentiment as ST
+from masking import mask_pii
+from patterns import PRIORITY as PATTERN_NAMES
+
+SEED = 42
+
+
+# ── 1. 정보추출 P/R ─────────────────────────────────────────────────────
+def _pr(tp: int, fp: int, fn: int):
+    p = tp / (tp + fp) if tp + fp else 1.0
+    r = tp / (tp + fn) if tp + fn else 1.0
+    f1 = 2 * p * r / (p + r) if p + r else 0.0
+    return round(p, 4), round(r, 4), round(f1, 4)
+
+
+def eval_extraction(cases=None, transform=None):
+    """패턴별 P/R/F1 + FP/FN 원문 목록. transform 이 있으면 섭동 코퍼스로 평가."""
+    cases = cases if cases is not None else CE.CASES
+    out = {"패턴별": {}, "FP": [], "FN": [], "문장수": len(cases)}
+    for name in PATTERN_NAMES:
+        tp = fp = fn = 0
+        for c in cases:
+            text = transform(c["text"]) if transform else c["text"]
+            got = EX.extract_by_type(text)[name]
+            gold = CE.gold_of(c, name)
+            hit = [v for v in got if v in gold]
+            tp += len(hit)
+            for v in got:
+                if v not in gold:
+                    fp += 1
+                    out["FP"].append({"pattern": name, "id": c["id"], "text": text,
+                                      "추출": v, "gold": gold})
+            for v in gold:
+                if v not in got:
+                    fn += 1
+                    out["FN"].append({"pattern": name, "id": c["id"], "text": text,
+                                      "gold": v, "추출": got})
+        p, r, f1 = _pr(tp, fp, fn)
+        out["패턴별"][name] = {"P": p, "R": r, "F1": f1, "TP": tp, "FP": fp, "FN": fn,
+                               "정답문장수": CE.count_sentences_with_gold(name)}
+    allp = [out["패턴별"][n] for n in PATTERN_NAMES]
+    tp = sum(x["TP"] for x in allp); fp = sum(x["FP"] for x in allp); fn = sum(x["FN"] for x in allp)
+    out["전체"] = dict(zip(("P", "R", "F1"), _pr(tp, fp, fn))) | {"TP": tp, "FP": fp, "FN": fn}
+    return out
+
+
+# ── 2. 강건성(섭동) — 규칙이 얼마나 쉽게 깨지는지 잰다 ─────────────────
+# 코퍼스와 규칙을 함께 만들었으므로 원본 P/R=1.000 은 '당연한 결과'다.
+# **형식을 조금만 비틀었을 때의 하락폭**이 이 규칙의 실제 취약성을 말해준다.
+PERTURBATIONS = {
+    "URL 스킴 대문자": lambda t: re.sub(r"https?://", lambda m: m.group().upper(), t),
+    "전화번호 구분자에 공백": lambda t: re.sub(r"(\d)-(\d)", r"\1 - \2", t),
+    "금액 단위 앞 공백": lambda t: re.sub(r"(\d)(원)", r"\1 \2", t),
+    "날짜 한글 표기 공백 제거": lambda t: re.sub(r"년\s+", "년", t),
+    "이메일 대문자": lambda t: re.sub(r"[A-Za-z0-9._%+-]+@", lambda m: m.group().upper(), t),
+    "문장 끝 마침표 추가": lambda t: t.rstrip() + ".",
+    "첫 공백 → 줄바꿈": lambda t: t.replace(" ", "\n", 1),
+}
+
+
+def eval_robustness():
+    base = eval_extraction()
+    rows = []
+    for label, fn in PERTURBATIONS.items():
+        res = eval_extraction(transform=fn)
+        rows.append({
+            "섭동": label,
+            "전체_P": res["전체"]["P"], "전체_R": res["전체"]["R"], "전체_F1": res["전체"]["F1"],
+            "TP": res["전체"]["TP"], "FP": res["전체"]["FP"], "FN": res["전체"]["FN"],
+            "F1_변화": round(res["전체"]["F1"] - base["전체"]["F1"], 4),
+        })
+    return {"기준": base["전체"], "표": rows}
+
+
+# ── 3. 감성 평가 ────────────────────────────────────────────────────────
+def _f1(tp, fp, fn):
+    p = tp / (tp + fp) if tp + fp else 0.0
+    r = tp / (tp + fn) if tp + fn else 0.0
+    return 2 * p * r / (p + r) if p + r else 0.0
+
+
+def eval_sentiment(cfg: ST.Cfg | None = None):
+    """이진(긍/부) 정확도·F1 + 3-class(중립 포함) 정확도 + 오분류 목록."""
+    cfg = cfg or ST.Cfg()
+    bin_cases = CS.binary_cases()
+    preds = {c["id"]: ST.score(c["text"], cfg)["label"] for c in CS.CASES}
+    corr = sum(1 for c in bin_cases if preds[c["id"]] == c["label"])
+    acc = corr / len(bin_cases)
+
+    # macro-F1 (긍정/부정 각각 one-vs-rest, 중립 예측은 두 클래스 모두 FN 으로 본다)
+    f1s = {}
+    for cls in (1, -1):
+        tp = sum(1 for c in bin_cases if c["label"] == cls and preds[c["id"]] == cls)
+        fp = sum(1 for c in bin_cases if c["label"] != cls and preds[c["id"]] == cls)
+        fn = sum(1 for c in bin_cases if c["label"] == cls and preds[c["id"]] != cls)
+        f1s["긍정" if cls == 1 else "부정"] = round(_f1(tp, fp, fn), 4)
+    macro = round(sum(f1s.values()) / 2, 4)
+
+    acc3 = sum(1 for c in CS.CASES if preds[c["id"]] == c["label"]) / len(CS.CASES)
+    errors = [{"id": c["id"], "tag": c["tag"], "text": c["text"], "정답": c["label"],
+               "예측": preds[c["id"]], "점수": ST.score(c["text"], cfg)["score"],
+               "근거": ST.explain(c["text"], cfg)}
+              for c in bin_cases if preds[c["id"]] != c["label"]]
+    return {"이진_정확도": round(acc, 4), "macro_F1": macro, "클래스별_F1": f1s,
+            "3class_정확도": round(acc3, 4), "이진_n": len(bin_cases), "전체_n": len(CS.CASES),
+            "오답수": len(errors), "오분류": errors, "예측": preds}
+
+
+# 오분류 원인 태그(사람이 분류하되, 기준을 코드에 고정해 재현 가능하게)
+ERROR_TAGS = {
+    "S043": "커버리지", "S046": "커버리지", "S048": "커버리지", "S069": "커버리지",
+    "S119": "커버리지", "S062": "부정범위", "S093": "중립경계(상쇄)", "S095": "중립경계(상쇄)",
+    "S099": "Aspect", "S100": "중립경계(상쇄)", "S101": "Aspect", "S102": "중립경계(상쇄)",
+}
+
+
+def misclassification_report(res):
+    """오분류 10건 이상 + 원인 태그 빈도."""
+    rows = []
+    for e in res["오분류"]:
+        rows.append({**e, "원인": ERROR_TAGS.get(e["id"], "미분류")})
+    freq = dict(Counter(r["원인"] for r in rows))
+    return {"표": rows, "원인별": freq, "건수": len(rows)}
+
+
+# ── 4. Ablation — 규칙을 하나씩 켜고, 오답 집합까지 비교 ───────────────
+ABLATIONS = {
+    "A0 사전만": dict(negate=False, intensify=False, double_neg=False),
+    "A1 +부정어(d=0.85)": dict(negate=True, intensify=False, double_neg=False),
+    "A2 +부정어(d=0.85)+강조어": dict(negate=True, intensify=True, double_neg=False),
+    "A3 +부정어 설계값(d=0.5)+강조어": dict(negate=True, intensify=True, double_neg=True),
+    "A4 감쇠 없는 홀짝 반전(비교군)": dict(negate=True, intensify=True, double_neg=True,
+                                          parity_no_damp=True),
+    "A5 절 경계 끔(A3 과 대조)": dict(negate=True, intensify=True, double_neg=True,
+                                      clause_split=False),
+}
+
+
+def eval_ablation():
+    out, prev_wrong = [], None
+    base = None
+    for name, kw in ABLATIONS.items():
+        cfg = ST.Cfg(**kw)
+        res = eval_sentiment(cfg)
+        wrong = {e["id"] for e in res["오분류"]}
+        # 주의: 집합 차의 방향을 헷갈리기 쉽다.
+        #   wrong - prev_wrong = 이번 설정에서 **새로 틀린** 것
+        #   prev_wrong - wrong = 이전 설정이 틀렸는데 이번에 **새로 맞은** 것
+        row = {"설정": name, "정확도": res["이진_정확도"], "macro_F1": res["macro_F1"],
+               "오답수": len(wrong),
+               "새로_맞은": sorted(prev_wrong - wrong) if prev_wrong is not None else [],
+               "새로_틀린": sorted(wrong - prev_wrong) if prev_wrong is not None else []}
+        if base is None:
+            base = res
+        out.append(row)
+        prev_wrong = wrong
+    return {"표": out, "기준_설정": "A0 사전만", "오답_교체_있음": any(r["새로_맞은"] or r["새로_틀린"] for r in out)}
+
+
+def negation_multiplicity():
+    """부정 2개 이상(이중부정 규칙)이 실제로 몇 번 발화하는지 센다.
+
+    기본 설정(절 분할 ON)에서는 두 번째 부정이 '다른 절' 로 갈라져 **한 번도 발화하지 않을** 수 있다.
+    그事实을 측정해 남긴다 — 규칙을 넣었다고 문서에 쓰는 것과, 발화 횟수를 세는 것은 다른 일이다.
+    """
+    out = {}
+    for label, kw in (("절분할 ON(기본)", {}),
+                      ("절분할 OFF", dict(clause_split=False)),
+                      ("절분할 OFF + 창5", dict(clause_split=False, window=5))):
+        cfg = ST.Cfg(**kw)
+        total = neg2 = 0
+        for case in CS.CASES:
+            for e in ST.score(case["text"], cfg)["evidence"]:
+                total += 1
+                if e["부정수"] >= 2:
+                    neg2 += 1
+        out[label] = {"사전매칭수": total, "부정2개이상": neg2}
+    return out
+
+
+def sweep_window(values=(1, 2, 3, 5)):
+    """'부정어 탐색 창 3토큰' 의 근거를 잰다(학습기록 05 '남은 질문')."""
+    rows = []
+    for w in values:
+        cfg = ST.Cfg(window=w)
+        res = eval_sentiment(cfg)
+        rows.append({"창": w, "정확도": res["이진_정확도"], "macro_F1": res["macro_F1"],
+                     "오답수": res["오답수"]})
+    return rows
+
+
+def sweep_threshold(values=(0.0, 0.25, 0.5, 1.0, 1.5, 2.0)):
+    """'중립 임계값 0.5 는 무엇의 0.5 인가' — 같은 108건에서 τ 를 스윕한다.
+
+    ⚠️ 탐색적: 임계값을 이 데이터로 고르면 **같은 데이터에 과적합**한다.
+    홀드아웃이 없으므로 '최적 τ' 를 성능으로 주장하지 않고, 임계값 민감도만 보고한다.
+    """
+    rows = []
+    for t in values:
+        cfg = ST.Cfg(neutral=t)
+        res = eval_sentiment(cfg)
+        rows.append({"임계값": t, "정확도": res["이진_정확도"], "macro_F1": res["macro_F1"],
+                     "3class_정확도": res["3class_정확도"], "중립예측수": sum(
+                         1 for v in res["예측"].values() if v == 0)})
+    return rows
+
+
+# ── 5. 보너스 2: 규칙 vs 통계 (데이터량별 learning curve) ──────────────
+def _vec_grid(X, y, cv):
+    """벡터라이저 후보 4종의 CV 정확도 — '왜 이 모델을 골랐는지' 를 숨기지 않는다."""
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import cross_val_score
+    from sklearn.pipeline import make_pipeline
+
+    cands = {
+        "char_wb(1,3)": dict(analyzer="char_wb", ngram_range=(1, 3)),
+        "char_wb(2,4)": dict(analyzer="char_wb", ngram_range=(2, 4)),
+        "word(1,1)": dict(analyzer="word", token_pattern=r"[가-힣]+"),
+        "word(1,2)": dict(analyzer="word", token_pattern=r"[가-힣]+", ngram_range=(1, 2)),
+    }
+    rows = []
+    for name, kw in cands.items():
+        pipe = make_pipeline(TfidfVectorizer(min_df=1, **kw),
+                             LogisticRegression(max_iter=2000, random_state=SEED))
+        sc = cross_val_score(pipe, X, y, cv=cv, scoring="accuracy")
+        rows.append({"후보": name, "CV_acc": round(float(sc.mean()), 4),
+                     "CV_std": round(float(sc.std()), 4)})
+    return rows
+
+
+def rule_vs_statistical(train_sizes=(0.3, 0.5, 0.7, 1.0), folds=5, repeats=4):
+    """TF-IDF + 로지스틱 회귀의 학습곡선 vs 규칙(상수).
+
+    사전 실험(E5)의 실패(합성 템플릿 → 통계 acc 1.000 → 비교 무효)를 반복하지 않는 조건
+    - 코퍼스가 **어휘가 겹치는 실제 문장**이어야 비교가 성립한다(이 코퍼스는 충족).
+    - 표본 108건 → 분산이 크다. **반복 층화 CV(5-fold × 4회)** 와 표준편차를 함께 보고한다.
+    - 벡터라이저는 4개 후보 중 CV 평균 최고를 골랐지만, 차이가 표준편차 안쪽이다(선택은 소음 수준).
+    """
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import RepeatedStratifiedKFold, learning_curve
+    from sklearn.pipeline import make_pipeline
+
+    cases = CS.binary_cases()
+    X = [c["text"] for c in cases]
+    y = np.array([c["label"] for c in cases])
+    cv = RepeatedStratifiedKFold(n_splits=folds, n_repeats=repeats, random_state=SEED)
+    grid = _vec_grid(X, y, cv)
+    pipe = make_pipeline(
+        TfidfVectorizer(analyzer="char_wb", ngram_range=(1, 3), min_df=1),
+        LogisticRegression(max_iter=2000, random_state=SEED),
+    )
+    sizes, train_scores, test_scores = learning_curve(
+        pipe, X, y, train_sizes=train_sizes, cv=cv, scoring="accuracy",
+        random_state=SEED, error_score=np.nan)
+
+    rule = eval_sentiment(ST.Cfg())["이진_정확도"]
+    rows = []
+    for n, te in zip(sizes, test_scores):
+        rows.append({"학습_n": int(n), "통계_CV_acc": round(float(np.nanmean(te)), 4),
+                     "통계_CV_std": round(float(np.nanstd(te)), 4),
+                     "규칙_acc": rule, "차이(규칙-통계)": round(rule - float(np.nanmean(te)), 4)})
+    return {"표": rows, "규칙_acc": rule, "folds": folds, "repeats": repeats,
+            "벡터라이저_후보": grid,
+            "주의": "표본 108건 · CV 표준편차 큼 · 규칙은 학습량과 무관한 상수 · "
+                    "규칙의 지식은 사람이 손으로 넣은 것이라 '데이터 0건' 이 아니라 '데이터 대신 노동' 이다"}
+
+
+# ── 6. 보너스 1: 개인정보 마스킹 ───────────────────────────────────────
+MASK_CASES = [
+    "주민번호 900101-1234567 로 본인확인했습니다.",
+    "카드 1234-5678-9012-3456 결제 취소 부탁드립니다.",
+    "연락처 010-1234-5678 로 문자 주세요.",
+    "이메일 hong.gildong@gmail.com 으로 보내주세요.",
+    "고객 정보: 김철수, 900101-1234567, 010-1234-5678, kim99@naver.co.kr",
+]
+
+
+def eval_masking():
+    rows = []
+    for t in MASK_CASES:
+        masked, hits = mask_pii(t)
+        rows.append({"원문": t, "마스킹": masked,
+                     "탐지": [{"type": h["type"], "raw": h["raw"], "masked": h["masked"]} for h in hits]})
+    return {"표": rows, "케이스수": len(rows),
+            "주의": "주민번호·카드번호 패턴은 형식만 본다(실제 유효성 검증 아님). 마스킹은 되돌릴 수 없다."}
+
+
+# ── 7. 보너스 3: Aspect 기반 (절 단위 분리, 예시) ─────────────────────
+ASPECTS = {
+    "배송": ["배송", "택배", "발송"], "가격": ["가격", "비용", "금액"], "음식": ["음식", "맛", "메뉴"],
+    "서비스": ["서비스", "직원", "응대", "상담"], "품질": ["품질", "제품", "내구"], "앱": ["앱", "어플"],
+}
+
+
+def aspect_sentiment(text, cfg=None):
+    """절을 속성 키워드로 붙여 절 단위 극성을 낸다(예시·정량 평가 없음)."""
+    cfg = cfg or ST.Cfg()
+    out = []
+    for clause in ST.split_clauses(text, True):
+        joined = " ".join(clause)
+        hit = next((a for a, kws in ASPECTS.items() if any(k in joined for k in kws)), None)
+        if hit is None:
+            continue
+        s = ST.score(joined, cfg)
+        out.append({"aspect": hit, "절": joined, "점수": s["score"], "라벨": s["label"]})
+    return out
+
+
+def eval_aspect():
+    samples = ["음식은 맛있는데 가격이 비싸요", "배송은 빨랐는데 포장이 엉망이에요",
+               "앱은 편한데 오류가 잦아요"]
+    return {"예시": [{"text": t, "결과": aspect_sentiment(t)} for t in samples],
+            "주의": "속성 키워드 사전 6종·표본 3문장. 정량 평가 없음(예시만)."}
+
+
+# ── 8. 실패 사례 5건 이상 유형 분류(추출) ──────────────────────────────
+FAILURE_TYPES = [
+    ("형식 변형(표기)", "같은 정보인데 표기만 다름", "2024. 3. 2. / 010.1234.5678 — 패턴을 넓혀 R 확보"),
+    ("문맥(동형이의)", "패턴은 맞지만 정보가 아님", "1,000원권(화폐 아님) — `원(?!권)` 가드로 P 확보"),
+    ("정책 경계", "명세가 침묵하는 케이스", "24-03-15 / example.com — 추측 대신 미추출로 결정·문서화"),
+    ("오탈자·비표준", "입력 오류", "010_1234_5678 / user@@domain.com — 규칙은 오탈자를 구제하지 못함"),
+    ("중첩·우선순위", "한 스팬이 두 패턴에 걸림", "https://…?price=3만원 — URL 우선, 금액은 의도적으로 포기"),
+    ("정규화 거부", "뽑았지만 값이 무효", "2024/13/45 — 정규화 단계에서 None(하류에 넣지 않음)"),
+]
+
+
+def failure_report():
+    return [{"유형": a, "설명": b, "대응": c} for a, b, c in FAILURE_TYPES]
+
+
+# ── 9. 사전 커버리지(코퍼스 기준) ──────────────────────────────────────
+def lexicon_coverage():
+    """코퍼스 문장 중 '사전이 한 건도 못 잡은 문장' 비율 + 빈출 미매칭 토큰."""
+    no_hit, tokens = [], Counter()
+    for c in CS.CASES:
+        toks = LX.tokenize(c["text"])
+        hits = [t for t in toks if LX.lookup(t)]
+        if not hits:
+            no_hit.append({"id": c["id"], "text": c["text"], "tag": c["tag"]})
+        for t in toks:
+            if LX.lookup(t) is None:
+                tokens[t] += 1
+    n = len(CS.CASES)
+    return {"전체문장": n, "무매칭문장": len(no_hit), "무매칭비율": round(len(no_hit) / n, 4),
+            "무매칭_예시": no_hit[:12],
+            "빈출_미매칭_토큰": [{"token": t, "빈도": c} for t, c in tokens.most_common(25)],
+            "사전통계": LX.stats()}

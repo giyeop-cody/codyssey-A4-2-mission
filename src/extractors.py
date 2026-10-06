@@ -1,0 +1,109 @@
+"""정규식 기반 정보추출 — extract(text) → [dict(type, raw, span, value)].
+
+게이트 G1(5패턴 P·R)과 G2(정규화 전→후 표)가 모두 이 모듈 하나를 본다.
+"""
+# src 를 sys.path 에 넣고 평면 import 한다(A2-1·A1-1 과 같은 꼴: `sys.path.insert(0, ROOT/'src')`).
+from normalizers import normalize  # noqa: E402
+from patterns import PATTERNS, PRIORITY  # noqa: E402
+
+_ORDER = {name: i for i, name in enumerate(PRIORITY)}
+
+
+def _candidates(text):
+    """모든 패턴의 매치를 모은다. value 가 None(정규화 실패)인 것도 **일단** 남긴다."""
+    out = []
+    for name in PRIORITY:
+        for m in PATTERNS[name].finditer(text):
+            raw = m.group()
+            out.append({
+                "type": name,
+                "raw": raw,
+                "span": m.span(),
+                "value": normalize(name, raw),
+            })
+    return out
+
+
+def _resolve(cands):
+    """겹치는 스팬은 우선순위(URL>EMAIL>PHONE>DATE>MONEY) 높은 쪽만 남긴다.
+
+    같은 우선순위면 긴 스팬이 이긴다('2024-01-15' 를 날짜로 먼저 먹어 금액/전화 오인을 막는다).
+    """
+    ranked = sorted(cands, key=lambda c: (_ORDER[c["type"]], -(c["span"][1] - c["span"][0]), c["span"][0]))
+    kept, taken = [], []
+    for c in ranked:
+        s, e = c["span"]
+        if any(not (e <= ts or s >= te) for ts, te in taken):
+            continue
+        taken.append((s, e))
+        kept.append(c)
+    return sorted(kept, key=lambda c: c["span"][0])
+
+
+def extract(text, keep_failed=False):
+    """keep_failed=False(기본): 정규화 실패(value None)는 '추출 안 함'으로 처리.
+
+    정책 근거: 정규화할 수 없는 문자열을 결과에 넣으면 하류(마스킹·집계)가
+    '뽑았는데 못 쓰는 값'을 받는다. 실패는 G2 표에 따로 모아 공개한다.
+    """
+    kept = _resolve(_candidates(text))
+    if keep_failed:
+        return kept
+    return [c for c in kept if c["value"] is not None]
+
+
+def extract_by_type(text):
+    """{패턴: [정규화 값, …]} — 평가 스크립트가 gold 와 바로 비교하는 형태."""
+    out = {name: [] for name in PRIORITY}
+    for c in extract(text):
+        out[c["type"]].append(c["value"])
+    return out
+
+
+NORMALIZATION_CASES = [
+    # (패턴, 원문, 기대 정규화값) — G2 표의 재료. None 은 '정책상 미추출/거부'.
+    ("date", "2024년 3월 15일", "2024-03-15"),
+    ("date", "2024/03/15", "2024-03-15"),
+    ("date", "2024-03-15", "2024-03-15"),
+    ("date", "2024. 3. 2.", "2024-03-02"),
+    ("date", "24-03-15", None),
+    ("date", "2024년 3월", None),
+    ("date", "2024/13/45", None),
+    ("money", "10,000원", 10000),
+    ("money", "1억 2천만원", 120_000_000),
+    ("money", "5천원", 5000),
+    ("money", "3만원", 30000),
+    ("money", "1백만원", 1_000_000),
+    ("money", "$100", 130000),
+    ("money", "1,000원권", None),
+    ("phone", "010-1234-5678", "010-1234-5678"),
+    ("phone", "02 123 4567", "02-123-4567"),
+    ("phone", "01012345678", "010-1234-5678"),
+    ("phone", "031-1234-5678", "031-1234-5678"),
+    ("email", "CS-TEAM@SHOP.CO.KR", "cs-team@shop.co.kr"),
+    ("email", "user @ domain .com", None),
+    ("url", "https://www.example.com/path?query=value", "https://www.example.com/path?query=value"),
+    ("url", "https://www.example.com.", "https://www.example.com"),
+    ("url", "http://localhost:8080", None),
+]
+
+
+def normalization_table():
+    """G2: (패턴, 원문, 정규화 결과, 기대값, 일치) 표.
+
+    **패턴 → 정규화 2단을 그대로 밟는다.** 정규화 함수에 원문을 바로 넣지 않는 이유:
+    '1,000원권' 은 정규화만 돌리면 1000 이 되지만, 실제 파이프라인에서는 `원(?!권)` 가드가
+    먼저 걸러 **애초에 추출되지 않는다**. 단독 호출은 그 가드를 건너뛰어 거짓 성공을 만든다.
+    None 의 이유도 구분한다(패턴 미매칭 vs 정규화 거부) — 둘의 대응이 다르다.
+    """
+    rows = []
+    for kind, raw, expected in NORMALIZATION_CASES:
+        m = PATTERNS[kind].search(raw)
+        if m is None:
+            value, why = None, "패턴 미매칭(정책상 미추출)"
+        else:
+            value = normalize(kind, m.group())
+            why = "정규화 거부(무효 값)" if value is None else "정규화 성공"
+        rows.append({"type": kind, "raw": raw, "value": value, "expected": expected,
+                     "why": why, "ok": value == expected})
+    return rows

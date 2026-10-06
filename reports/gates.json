@@ -1,0 +1,22 @@
+{
+  "G1": {
+    "value": "url P=1.0 R=1.0 (TP 12/FP 0/FN 0) · email P=1.0 R=1.0 (TP 14/FP 0/FN 0) · phone P=1.0 R=1.0 (TP 15/FP 0/FN 0) · date P=1.0 R=1.0 (TP 16/FP 0/FN 0) · money P=1.0 R=1.0 (TP 13/FP 0/FN 0) · 문장 74 · 패턴별 최소 정답문장 11 · FP목록 0건 FN목록 0건",
+    "pass": true,
+    "how": "src/evaluate.py::eval_extraction — 74문장 gold 와 정규화 값 1:1 비교, FP/FN 은 원문까지 저장"
+  },
+  "G2": {
+    "value": "23케이스 중 23 일치 · None 6건(정규화 거부(무효 값), 패턴 미매칭(정책상 미추출)) · 예: 2024년 3월 15일→2024-03-15, 2024/03/15→2024-03-15, 2024-03-15→2024-03-15 / 24-03-15→None, 2024년 3월→None, 2024/13/45→None",
+    "pass": true,
+    "how": "src/extractors.py::normalization_table — 패턴→정규화 2단을 그대로 밟아 None 의 이유도 구분"
+  },
+  "G3": {
+    "value": "표면형 582개(명세 ≥200) · 어간 125개 (core 95/domain 30) · 허용꼬리 104개 · 코퍼스 무매칭 문장 16/120(0.1333)",
+    "pass": true,
+    "how": "src/lexicon.py::stats + src/evaluate.py::lexicon_coverage — 크기와 커버리지를 같이 적는다(크기만 적는 것은 '많으면 좋다'는 착시를 만든다)"
+  },
+  "G4": {
+    "value": "추출 테스트 문장 74(≥50) · 감성 레이블 120(≥100, 이진 108+중립 12) · 정확도 0.8889 · macro-F1 0.9393 · 오분류 12건(≥10 수집)",
+    "pass": true,
+    "how": "src/corpus_extract.py(74문장) · src/corpus_sentiment.py(120건) — 오분류 10건 이상 수집까지 포함(명세 3-5)"
+  }
+}
