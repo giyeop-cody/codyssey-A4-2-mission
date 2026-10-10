@@ -21,7 +21,7 @@
 | 같은 과제의 다른 레포 | <sub>학습기록(스터디)</sub> [giyeop-cody/codyssey-A4-2-studylog](https://github.com/giyeop-cody/codyssey-A4-2-studylog) 🔒 |
 | 같은 과목 다른 과제 | [A4-1](https://github.com/giyeop-cody/codyssey-taskmap/blob/main/A4-1/links.md) |
 
-> 🔒 = 비공개 레포. 상태·pin 커밋은 연결 카드와 `PROGRESS.md` 에 있다. 미션 원문 3종은 원본 데이터라 진행 상태를 쓰지 않는다.
+> 🔒 = 비공개 레포. 상태·pin 커밋은 연결 카드와 `PROGRESS.md` 에 있다. 이 표는 2026-10-10 기준이며 미션 원문 3종은 원본 데이터라 진행 상태를 쓰지 않는다.
 <!-- codyssey-links:end -->
 
 - 학습·계획·결정 기록: [codyssey-A4-2-studylog](https://github.com/giyeop-cody/codyssey-A4-2-studylog)
