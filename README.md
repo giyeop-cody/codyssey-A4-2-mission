@@ -38,6 +38,8 @@
 
 Python 3.13에서 검증했다. 일반 의존성 범위는 `requirements.txt`, 검증한 정확한 버전은 `requirements-verified.txt`다.
 데이터는 `src/corpus_*.py`에 직접 작성되어 있고 외부 데이터 다운로드/API/GPU는 필요하지 않다.
+한글 그림에는 Noto Sans CJK/NanumGothic 등 CJK 글꼴이 필요하다. 없는 환경에서는 글리프 경고/깨짐이 날 수 있다.
+Ubuntu/Debian의 선택 설치 예: `sudo apt-get install fonts-noto-cjk`. 이번 검증 환경에서는 CJK 글꼴로 그림을 직접 확인했다.
 
 ```bash
 git clone https://github.com/giyeop-cody/codyssey-A4-2-mission.git
@@ -70,7 +72,7 @@ Windows에서는 `.venv/bin/python`을 `.venv\Scripts\python.exe`로 바꾼다.
 | 감성 3-class | 120건 · Accuracy 0.9 · macro-F1 0.8548 |
 | 사전 | 서로 다른 어휘 항목 205개(core 175 / domain 30) · 고유 표면형 894개 |
 | 커버리지 | 무매칭 16/120문장(0.1333) — 크기만으로 성능을 보증하지 않음 |
-| 통계 비교(선택·탐색적) | TF-IDF+LR 최고 CV Accuracy 0.5792; 규칙의 자체 코퍼스 Accuracy와 일반화 우열 비교 금지 |
+| 통계 비교(선택·탐색적) | TF-IDF+LR 최고 CV Accuracy 0.5721; 규칙의 자체 코퍼스 Accuracy와 일반화 우열 비교 금지 |
 <!-- audit-results:end -->
 
 ## 1. 정보 추출과 정규화

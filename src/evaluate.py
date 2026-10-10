@@ -239,7 +239,7 @@ def sweep_threshold(values=(0.0, 0.25, 0.5, 1.0, 1.5, 2.0)):
 
 # ── 5. 보너스 2: 규칙 vs 통계 (데이터량별 learning curve) ──────────────
 def _vec_grid(X, y, cv):
-    """벡터라이저 후보 4종의 CV 정확도 — '왜 이 모델을 골랐는지' 를 숨기지 않는다."""
+    """벡터라이저 후보 4종의 탐색적 CV. 최종 기본 모델은 별도로 고정한다."""
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.linear_model import LogisticRegression
     from sklearn.model_selection import cross_val_score
@@ -267,7 +267,8 @@ def rule_vs_statistical(train_sizes=(0.3, 0.5, 0.7, 1.0), folds=5, repeats=4):
     사전 실험(E5)의 실패(합성 템플릿 → 통계 acc 1.000 → 비교 무효)를 반복하지 않는 조건
     - 코퍼스가 **어휘가 겹치는 직접 작성 문장**이어야 비교가 성립한다(이 코퍼스는 충족).
     - 표본 108건 → 분산이 크다. **반복 층화 CV(5-fold × 4회)** 와 표준편차를 함께 보고한다.
-    - 벡터라이저는 4개 후보 중 CV 평균 최고를 골랐지만, 차이가 표준편차 안쪽이다(선택은 소음 수준).
+    - 후보 CV는 탐색 자료다. 최종 기본 모델은 char_wb(1,3)으로 고정한다.
+    - 학습곡선은 정렬된 코퍼스의 접두부를 쓰지 않도록 shuffle=True와 고정 시드를 함께 지정한다.
     """
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.linear_model import LogisticRegression
@@ -285,7 +286,7 @@ def rule_vs_statistical(train_sizes=(0.3, 0.5, 0.7, 1.0), folds=5, repeats=4):
     )
     sizes, train_scores, test_scores = learning_curve(
         pipe, X, y, train_sizes=train_sizes, cv=cv, scoring="accuracy",
-        random_state=SEED, error_score=np.nan)
+        random_state=SEED, shuffle=True, error_score=np.nan)
 
     rule = eval_sentiment(ST.Cfg())["이진_정확도"]
     rows = []

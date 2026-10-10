@@ -13,7 +13,7 @@ if _ip is None:
     matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-# 한글 라벨이 깨지면(tofu) 그 자체가 결함이다 → CJK 폰트를 명시하고, 없으면 영문 라벨로 떨어진다.
+# 한글 라벨이 깨지면(tofu) 그 자체가 결함이다 → CJK 폰트를 명시하고, 없으면 DejaVu로 떨어져 한글 글리프 경고가 날 수 있다(README 설치 안내).
 _KO_FONT = None
 for cand in ("Noto Sans CJK KR", "Noto Sans CJK JP", "NanumGothic", "Malgun Gothic", "AppleGothic"):
     try:

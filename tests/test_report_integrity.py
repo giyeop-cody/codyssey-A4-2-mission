@@ -87,3 +87,17 @@ def test_ablation_figure_error_counts_have_correct_axes(monkeypatch):
         assert ax.get_xlabel()=='문장 수' and ax.get_ylabel()=='설정'
     finally:
         plt.close(fig)
+
+
+def test_statistical_learning_curve_shuffles_ordered_training_subsets(monkeypatch):
+    import numpy as np
+    import sklearn.model_selection as MS
+    observed={}
+    monkeypatch.setattr(EV,'_vec_grid',lambda *args: [])
+    def curve(*args,**kwargs):
+        observed.update(kwargs)
+        return np.array([10]),np.array([[0.5]]),np.array([[0.5]])
+    monkeypatch.setattr(MS,'learning_curve',curve)
+    EV.rule_vs_statistical()
+    assert observed.get('shuffle') is True
+    assert observed['random_state']==EV.SEED

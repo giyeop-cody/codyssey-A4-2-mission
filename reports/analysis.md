@@ -11,6 +11,6 @@
 | 감성 3-class | 120건 · Accuracy 0.9 · macro-F1 0.8548 |
 | 사전 | 서로 다른 어휘 항목 205개(core 175 / domain 30) · 고유 표면형 894개 |
 | 커버리지 | 무매칭 16/120문장(0.1333) — 크기만으로 성능을 보증하지 않음 |
-| 통계 비교(선택·탐색적) | TF-IDF+LR 최고 CV Accuracy 0.5792; 규칙의 자체 코퍼스 Accuracy와 일반화 우열 비교 금지 |
+| 통계 비교(선택·탐색적) | TF-IDF+LR 최고 CV Accuracy 0.5721; 규칙의 자체 코퍼스 Accuracy와 일반화 우열 비교 금지 |
 
 세부 근거: 01_extraction.md · 02_normalization.md · 03_sentiment.md · 04_errors.md · 05_rule_vs_stat.md.
