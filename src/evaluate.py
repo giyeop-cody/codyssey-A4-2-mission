@@ -19,6 +19,7 @@ import lexicon as LX
 import sentiment as ST
 from masking import mask_pii
 from patterns import PRIORITY as PATTERN_NAMES
+from validation_cases import VARIANTS, LIMITATION_CASES
 
 SEED = 42
 
@@ -41,21 +42,20 @@ def eval_extraction(cases=None, transform=None):
             text = transform(c["text"]) if transform else c["text"]
             got = EX.extract_by_type(text)[name]
             gold = CE.gold_of(c, name)
-            hit = [v for v in got if v in gold]
-            tp += len(hit)
-            for v in got:
-                if v not in gold:
-                    fp += 1
-                    out["FP"].append({"pattern": name, "id": c["id"], "text": text,
-                                      "추출": v, "gold": gold})
-            for v in gold:
-                if v not in got:
-                    fn += 1
-                    out["FN"].append({"pattern": name, "id": c["id"], "text": text,
-                                      "gold": v, "추출": got})
+            # 각 출현을 한 번만 맞춘다. membership만 쓰면 중복 예측이 모두 TP가 된다.
+            predicted, expected = Counter(got), Counter(gold)
+            tp += sum((predicted & expected).values())
+            for v, count in (predicted - expected).items():
+                fp += count
+                out["FP"].extend({"pattern": name, "id": c["id"], "text": text,
+                                  "추출": v, "gold": gold} for _ in range(count))
+            for v, count in (expected - predicted).items():
+                fn += count
+                out["FN"].extend({"pattern": name, "id": c["id"], "text": text,
+                                  "gold": v, "추출": got} for _ in range(count))
         p, r, f1 = _pr(tp, fp, fn)
         out["패턴별"][name] = {"P": p, "R": r, "F1": f1, "TP": tp, "FP": fp, "FN": fn,
-                               "정답문장수": CE.count_sentences_with_gold(name)}
+                               "정답문장수": sum(bool(CE.gold_of(c, name)) for c in cases)}
     allp = [out["패턴별"][n] for n in PATTERN_NAMES]
     tp = sum(x["TP"] for x in allp); fp = sum(x["FP"] for x in allp); fn = sum(x["FN"] for x in allp)
     out["전체"] = dict(zip(("P", "R", "F1"), _pr(tp, fp, fn))) | {"TP": tp, "FP": fp, "FN": fn}
@@ -105,7 +105,7 @@ def eval_sentiment(cfg: ST.Cfg | None = None):
     corr = sum(1 for c in bin_cases if preds[c["id"]] == c["label"])
     acc = corr / len(bin_cases)
 
-    # macro-F1 (긍정/부정 각각 one-vs-rest, 중립 예측은 두 클래스 모두 FN 으로 본다)
+    # macro-F1 (긍정/부정 각각 one-vs-rest, 중립 예측은 실제 정답 클래스의 FN으로 센다; 중립 클래스 자체는 이 평균에서 제외)
     f1s = {}
     for cls in (1, -1):
         tp = sum(1 for c in bin_cases if c["label"] == cls and preds[c["id"]] == cls)
@@ -114,6 +114,16 @@ def eval_sentiment(cfg: ST.Cfg | None = None):
         f1s["긍정" if cls == 1 else "부정"] = round(_f1(tp, fp, fn), 4)
     macro = round(sum(f1s.values()) / 2, 4)
 
+    confusion = {str(g): {str(p): 0 for p in (-1, 0, 1)} for g in (-1, 0, 1)}
+    for c in CS.CASES:
+        confusion[str(c["label"])][str(preds[c["id"]])] += 1
+    f1three = []
+    for cls in (-1, 0, 1):
+        tp3 = sum(c["label"] == cls and preds[c["id"]] == cls for c in CS.CASES)
+        fp3 = sum(c["label"] != cls and preds[c["id"]] == cls for c in CS.CASES)
+        fn3 = sum(c["label"] == cls and preds[c["id"]] != cls for c in CS.CASES)
+        f1three.append(_f1(tp3, fp3, fn3))
+    abstentions = sum(preds[c["id"]] == 0 for c in bin_cases)
     acc3 = sum(1 for c in CS.CASES if preds[c["id"]] == c["label"]) / len(CS.CASES)
     errors = [{"id": c["id"], "tag": c["tag"], "text": c["text"], "정답": c["label"],
                "예측": preds[c["id"]], "점수": ST.score(c["text"], cfg)["score"],
@@ -121,7 +131,11 @@ def eval_sentiment(cfg: ST.Cfg | None = None):
               for c in bin_cases if preds[c["id"]] != c["label"]]
     return {"이진_정확도": round(acc, 4), "macro_F1": macro, "클래스별_F1": f1s,
             "3class_정확도": round(acc3, 4), "이진_n": len(bin_cases), "전체_n": len(CS.CASES),
-            "오답수": len(errors), "오분류": errors, "예측": preds}
+            "오답수": len(errors), "오분류": errors, "예측": preds,
+            "이진_중립예측수": abstentions,
+            "이진_예측커버리지": round(1 - abstentions / len(bin_cases), 4),
+            "macro_F1_3class": round(sum(f1three) / 3, 4), "혼동행렬_3class": confusion,
+            "F1_정책": "이진 gold의 긍/부 one-vs-rest F1 평균(labels=-1,+1). 중립 예측은 해당 gold 클래스 FN; Accuracy에서는 오답. 3class F1은 별도."}
 
 
 # 오분류 원인 태그(사람이 분류하되, 기준을 코드에 고정해 재현 가능하게)
@@ -179,7 +193,7 @@ def negation_multiplicity():
     """부정 2개 이상(이중부정 규칙)이 실제로 몇 번 발화하는지 센다.
 
     기본 설정(절 분할 ON)에서는 두 번째 부정이 '다른 절' 로 갈라져 **한 번도 발화하지 않을** 수 있다.
-    그事实을 측정해 남긴다 — 규칙을 넣었다고 문서에 쓰는 것과, 발화 횟수를 세는 것은 다른 일이다.
+    그 사실을 측정해 남긴다 — 규칙을 넣었다고 문서에 쓰는 것과, 발화 횟수를 세는 것은 다른 일이다.
     """
     out = {}
     for label, kw in (("절분할 ON(기본)", {}),
@@ -218,7 +232,7 @@ def sweep_threshold(values=(0.0, 0.25, 0.5, 1.0, 1.5, 2.0)):
         cfg = ST.Cfg(neutral=t)
         res = eval_sentiment(cfg)
         rows.append({"임계값": t, "정확도": res["이진_정확도"], "macro_F1": res["macro_F1"],
-                     "3class_정확도": res["3class_정확도"], "중립예측수": sum(
+                     "3class_정확도": res["3class_정확도"], "전체_n": res["전체_n"], "중립예측수": sum(
                          1 for v in res["예측"].values() if v == 0)})
     return rows
 
@@ -251,7 +265,7 @@ def rule_vs_statistical(train_sizes=(0.3, 0.5, 0.7, 1.0), folds=5, repeats=4):
     """TF-IDF + 로지스틱 회귀의 학습곡선 vs 규칙(상수).
 
     사전 실험(E5)의 실패(합성 템플릿 → 통계 acc 1.000 → 비교 무효)를 반복하지 않는 조건
-    - 코퍼스가 **어휘가 겹치는 실제 문장**이어야 비교가 성립한다(이 코퍼스는 충족).
+    - 코퍼스가 **어휘가 겹치는 직접 작성 문장**이어야 비교가 성립한다(이 코퍼스는 충족).
     - 표본 108건 → 분산이 크다. **반복 층화 CV(5-fold × 4회)** 와 표준편차를 함께 보고한다.
     - 벡터라이저는 4개 후보 중 CV 평균 최고를 골랐지만, 차이가 표준편차 안쪽이다(선택은 소음 수준).
     """
@@ -344,8 +358,27 @@ FAILURE_TYPES = [
 ]
 
 
+def variant_report():
+    """패턴별 세 표기 변형의 실제 정상화 결과. TP 개수로 변형 개수를 대신하지 않는다."""
+    return [{"pattern": p, "변형": v, "text": t, "gold": [g],
+             "got": EX.extract_by_type(t)[p], "pass": EX.extract_by_type(t)[p] == [g]}
+            for p, cases in VARIANTS.items() for v, t, g in cases]
+
+
 def failure_report():
-    return [{"유형": a, "설명": b, "대응": c} for a, b, c in FAILURE_TYPES]
+    """실제 진단 입력의 실패만 반환(유형 이름이 아니라 문장·gold·관측 결과 포함)."""
+    rows = []
+    for ident, pattern, category, text, gold, cause in LIMITATION_CASES:
+        got = EX.extract_by_type(text)[pattern]
+        if got != gold:
+            predicted, expected = Counter(got), Counter(gold)
+            rows.append({"id": ident, "pattern": pattern, "유형": category,
+                         "text": text, "gold": gold, "got": got, "설명": cause,
+                         "대응": "확장 범위의 미지원/손실로 공개. 기본 gold를 비워 성공으로 바꾸지 않음.",
+                         "TP": sum((predicted & expected).values()),
+                         "FP": sum((predicted - expected).values()),
+                         "FN": sum((expected - predicted).values())})
+    return rows
 
 
 # ── 9. 사전 커버리지(코퍼스 기준) ──────────────────────────────────────

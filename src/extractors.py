@@ -85,6 +85,19 @@ NORMALIZATION_CASES = [
     ("url", "https://www.example.com/path?query=value", "https://www.example.com/path?query=value"),
     ("url", "https://www.example.com.", "https://www.example.com"),
     ("url", "http://localhost:8080", None),
+    ("phone", "02-1234-5678", "02-1234-5678"),
+    ("phone", "0212345678", "02-1234-5678"),
+    ("phone", "010 - 1234 - 5678", "010-1234-5678"),
+    ("date", "2024-02-29", "2024-02-29"),
+    ("date", "2023-02-29", None),
+    ("date", "2024-02-31", None),
+    ("date", "2024년 4월 31일", None),
+    ("money", "0원", 0),
+    ("money", "1.5만원", 15000),
+    ("money", "-100원", -100),
+    ("money", "1,00원", None),
+    ("url", "HTTPS://www.example.com/path?q=1", "https://www.example.com/path?q=1"),
+    ("url", "https://example.com:8443/path?q=1", "https://example.com:8443/path?q=1"),
 ]
 
 

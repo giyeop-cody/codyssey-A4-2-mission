@@ -1,3 +1,5 @@
+> **과거 자동 발췌 보존본:** 아래 수치·게이트·보드는 최신 검증 근거가 아니다. 원본 발췌는 보존하고 현재 판정/원문 추적은 [verification-2026-10-11.md](verification-2026-10-11.md), 최신 수치는 reports/ 및 README를 따른다. 허브 자동 보드는 이번 수정 범위 밖이다.
+
 # A4-2 미션 학습 맵 — 정규식 정보추출 + 감성 사전
 
 > 자동 생성(`hub/tools/gen_mission_repos.py`) · 원본: [studylog `docs/04-plan.md`](https://github.com/giyeop-cody/codyssey-A4-2-studylog/blob/main/docs/04-plan.md) ·

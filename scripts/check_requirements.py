@@ -29,10 +29,14 @@ def jload(name: str):
 
 
 def main() -> int:
+    results.clear()
+    import evaluate as EV
+    import run_all as RA
     ex, norm, lex = jload("extraction.json"), jload("normalization.json"), jload("lexicon.json")
     sen, mis, abl = jload("sentiment.json"), jload("misclassification.json"), jload("ablation.json")
     rvs, rob = jload("rule_vs_stat.json"), jload("robustness.json")
     sw, gates = jload("sweeps.json"), jload("gates.json")
+    variants, failures = jload("variants.json"), jload("extraction_failures.json")
 
     for n, o in [("extraction.json", ex), ("normalization.json", norm), ("lexicon.json", lex),
                  ("sentiment.json", sen), ("misclassification.json", mis), ("ablation.json", abl),
@@ -45,9 +49,10 @@ def main() -> int:
         pats = ["email", "phone", "date", "money", "url"]
         check("요구1-1 5개 패턴 추출(email/phone/date/money/url)",
               set(pats) <= set(ex["패턴별"]), f"{sorted(ex['패턴별'])}", spec=True)
+        actual_variants = EV.variant_report()
         check("요구1-2 패턴별 3가지 이상 변형",
-              all(ex["패턴별"][p]["TP"] >= 3 for p in pats),
-              "패턴별 정답 추출 값 수: " + ", ".join(f"{p}={ex['패턴별'][p]['TP']}" for p in pats), spec=True)
+              all(len({r["변형"] for r in actual_variants if r["pattern"] == p and r["pass"]}) >= 3 for p in pats),
+              f"실제 변형 입력 {sum(r['pass'] for r in actual_variants)}/{len(actual_variants)} 통과; TP 개수로 대신하지 않음", spec=True)
         check("요구3-1 테스트 문장 50개 이상",
               ex["코퍼스"]["문장수"] >= 50, f"{ex['코퍼스']['문장수']}문장", spec=True)
         check("요구3-1 패턴별 10문장 이상",
@@ -59,8 +64,8 @@ def main() -> int:
         types = EV.failure_report()
         md01 = (REP / "01_extraction.md").read_text(encoding="utf-8") if (REP / "01_extraction.md").exists() else ""
         check("요구3-2 실패 사례 5건 이상 유형 분류",
-              len(types) >= 5 and all(t["유형"] in md01 for t in types),
-              f"{len(types)}종: " + ", ".join(t["유형"] for t in types), spec=True)
+              len(types) >= 5 and all(t["got"] != t["gold"] and t["text"] and t["설명"] and t["유형"] in md01 for t in types),
+              f"실제 실패 {len(types)}건(원문/gold/실측/원인): " + ", ".join(sorted({t["유형"] for t in types})), spec=True)
 
     if norm:
         rows = {r["raw"]: r for r in norm["표"]}
@@ -82,7 +87,7 @@ def main() -> int:
     if lex:
         st = lex["사전통계"]
         check("요구2-1 감성 사전 200단어 이상",
-              st["표면형_수"] >= 200, f"표면형 {st['표면형_수']}개 / 어간 {st['어간_수']}개", spec=True)
+              st["표면형_고유수"] >= 200, f"고유 표면형 {st['표면형_고유수']}개 / 어휘 {st['어휘항목_수']}개", spec=True)
         check("요구2-1 도메인 특화 단어 30개 이상(데이터 준비 체크리스트)",
               st["출처별"].get("domain", {}).get("stems", 0) >= 30,
               f"domain 어간 {st['출처별'].get('domain', {}).get('stems', 0)}개", spec=True)
@@ -144,6 +149,20 @@ def main() -> int:
     check("보너스 2 규칙 vs 통계", bool(rvs) and bool(rvs["표"]), "")
     check("보너스 3 Aspect 예시", jload("aspect.json") is not None, "")
 
+    # 저장된 PASS/숫자와 현재 구현을 동시에 의심한다.
+    check("추출 보고서 live 일치", bool(ex) and ex == RA.extraction_record())
+    check("정규화 보고서 live 일치", bool(norm) and norm["표"] == EX_TABLE())
+    check("실제 변형/실패 보고서 live 일치", variants == EV.variant_report() and failures == EV.failure_report())
+    fresh = EV.eval_sentiment()
+    check("감성/오분류/Ablation live 일치", bool(sen) and all(sen.get(k) == v for k,v in fresh.items())
+          and mis == EV.misclassification_report(fresh) and abl == EV.eval_ablation())
+    import lexicon as LX
+    check("사전 보고서 live 일치", bool(lex) and lex["사전통계"] == LX.stats())
+    check("활용형 이외 어휘도 200 이상(보수적 자체 기준)", LX.stats()["어휘항목_수"] >= 200,
+          "원문이 어간 200을 명시했다는 뜻은 아님. 해석 위험을 제거하기 위한 보완")
+    import record_gates as RG
+    check("저장 게이트와 재계산 일치", gates == RG.build_gates())
+
     spec_res = [r for r in results if r[0] == "[원문]"]
     self_res = [r for r in results if r[0] == "[자체]"]
     for tag, name, ok, detail in results:
@@ -153,6 +172,11 @@ def main() -> int:
     print("※ [자체] 중 'README 에 …' 류는 문서 형태 검사다. 값 검사가 아니므로 강도는 약하다 — "
           "같은 항목의 값 판정은 [원문] 태그에서 한다.")
     return 0 if (ns == len(spec_res) and ys == len(self_res)) else 1
+
+
+def EX_TABLE():
+    import extractors
+    return extractors.normalization_table()
 
 
 if __name__ == "__main__":

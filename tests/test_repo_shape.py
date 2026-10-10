@@ -18,7 +18,7 @@ def test_학습맵_존재():
 
 
 def test_데이터를_커밋하지_않는다():
-    """요구: csv/그림 산출물은 재생 가능해야 하므로 git 추적 대상이 아니다(A5-1 규정의 일반화)."""
+    """자체 규칙: CSV 제외 선언. A4-2 원문이 CSV/그림 커밋 금지를 요구한 것은 아니다. 그림은 제출 증거로 추적한다."""
     gi = (ROOT / ".gitignore").read_text(encoding="utf-8") if (ROOT / ".gitignore").exists() else ""
     assert "*.csv" in gi or "data/" in gi, ".gitignore 에 데이터 제외 규칙이 필요하다"
 

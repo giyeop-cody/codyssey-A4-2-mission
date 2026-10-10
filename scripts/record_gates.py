@@ -1,104 +1,74 @@
-"""reports/*.json → reports/gates.json. 게이트 '통과'를 사람이 선언하지 않고 여기서 계산한다.
+"""실측 reports에서 G1~G4를 계산한다. build_gates는 쓰기 없이 계산하고 실패 시 exit 1.
 
-게이트 정의는 스캐폴드의 tests/test_gates.py 가 이미 정한 4개(G1~G4)를 따른다.
-판정은 전부 **이 레포가 실행해서 만든 reports/*.json 의 값**으로만 내린다.
+PASS 플래그만 믿지 않는다. test_report_integrity가 live 재계산과 저장 JSON을
+별도로 대조한다. gate는 원문 전체 이해/공식 평가를 대신하지 않는다.
 """
 from __future__ import annotations
-
 import json
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 REP = ROOT / "reports"
+PATTERNS = {"email", "phone", "date", "money", "url"}
 
 
 def j(name):
-    p = REP / name
+    p=REP/name
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
-def main() -> None:
-    ex = j("extraction.json")
-    norm = j("normalization.json")
-    lex = j("lexicon.json")
-    sen = j("sentiment.json")
-    gates: dict[str, dict] = {}
-
-    # ── G1: 5패턴 P·R 표 + FP/FN 목록 ──────────────────────────────────
-    if ex is None:
-        gates["G1"] = {"value": "reports/extraction.json 없음 → 미실행", "pass": False,
-                       "how": "python scripts/run_all.py"}
+def build_gates():
+    ex,norm,lex,sen = (j(n) for n in ("extraction.json","normalization.json","lexicon.json","sentiment.json"))
+    variants,failures,mis=(j(n) for n in ("variants.json","extraction_failures.json","misclassification.json"))
+    gates={}
+    if ex and variants and failures:
+        per=ex["패턴별"]
+        minimum=min(ex["코퍼스"]["패턴별_정답문장수"].values())
+        variants_ok=all(len({r["변형"] for r in variants if r["pattern"]==p and r["pass"]
+                            and r["got"]==r["gold"]})>=3 for p in PATTERNS)
+        failures_ok=len(failures)>=5 and all(r["got"]!=r["gold"] and r["text"] and r["설명"] for r in failures)
+        gates["G1"]={
+            "value": " · ".join(f"{p} P={v['P']} R={v['R']} TP{v['TP']}/FP{v['FP']}/FN{v['FN']}" for p,v in per.items())
+                     +f" · 문장 {ex['문장수']} · 패턴별 최소 {minimum} · 실제 변형 {sum(r['pass'] for r in variants)}/{len(variants)} · 한계 실패 {len(failures)}건",
+            "pass": set(per)==PATTERNS and minimum>=10 and ex["문장수"]>=50
+                    and isinstance(ex.get("FP"),list) and isinstance(ex.get("FN"),list)
+                    and variants_ok and failures_ok,
+            "how": "eval_extraction의 출현별 multiset + variant_report 실제 15입력 + failure_report 원문/gold/실측. 기본 코퍼스와 확장 한계는 분리."}
     else:
-        per, missing = ex["패턴별"], [n for n in ex["코퍼스"]["패턴별_정답문장수"] if n not in ex["패턴별"]]
-        ok_patterns = all(set(("P", "R", "F1", "TP", "FP", "FN")) <= set(v) for v in per.values())
-        min_sent = min(ex["코퍼스"]["패턴별_정답문장수"].values())
-        ok_min = min_sent >= 10
-        # FP/FN '목록' 이 실제로 비어 있지 않은가 — 사례가 0건이면 목록도 0건일 수 있다(현재 FP=FN=0)
-        lists_exist = isinstance(ex.get("FP"), list) and isinstance(ex.get("FN"), list)
-        gates["G1"] = {
-            "value": (" · ".join(f"{n} P={v['P']} R={v['R']} (TP {v['TP']}/FP {v['FP']}/FN {v['FN']})"
-                                 for n, v in per.items())
-                      + f" · 문장 {ex['코퍼스']['문장수']} · 패턴별 최소 정답문장 {min_sent} · "
-                        f"FP목록 {len(ex['FP'])}건 FN목록 {len(ex['FN'])}건"),
-            "pass": bool(ok_patterns and not missing and ok_min and lists_exist),
-            "how": "src/evaluate.py::eval_extraction — 74문장 gold 와 정규화 값 1:1 비교, FP/FN 은 원문까지 저장",
-        }
-
-    # ── G2: 정규화 케이스 표(전→후, 실패는 None) ───────────────────────
-    if norm is None:
-        gates["G2"] = {"value": "reports/normalization.json 없음 → 미실행", "pass": False,
-                       "how": "python scripts/run_all.py"}
+        gates["G1"]={"value":"추출/변형/실패 관측 보고서 누락","pass":False,"how":"python scripts/run_all.py"}
+    if norm:
+        rows=norm["표"]
+        gates["G2"]={"value":f"정규화 {norm['일치']}/{len(rows)} 일치 · None {sum(r['value'] is None for r in rows)}건 · 0원/02/달력/URL 포트 회귀 포함",
+                     "pass": bool(rows) and norm["일치"]==len(rows) and all(r["ok"] and r["value"]==r["expected"] for r in rows),
+                     "how":"normalization_table: 패턴→정규화 실제 경로. 값 0을 None으로 세지 않음."}
     else:
-        rows = norm["표"]
-        none_rows = [r for r in rows if r["value"] is None]
-        why = {r["why"] for r in none_rows}
-        gates["G2"] = {
-            "value": f"{len(rows)}케이스 중 {norm['일치']} 일치 · None {len(none_rows)}건("
-                     f"{', '.join(sorted(why)) if why else '없음'}) · "
-                     f"예: " + ", ".join(f"{r['raw']}→{r['value']}" for r in rows[:3]) + " / "
-                     + ", ".join(f"{r['raw']}→None" for r in none_rows[:3]),
-            "pass": bool(norm["일치"] == len(rows) and len(none_rows) >= 3),
-            "how": "src/extractors.py::normalization_table — 패턴→정규화 2단을 그대로 밟아 None 의 이유도 구분",
-        }
-
-    # ── G3: 사전 어간+활용형 크기·커버리지 명시 ────────────────────────
-    if lex is None:
-        gates["G3"] = {"value": "reports/lexicon.json 없음 → 미실행", "pass": False,
-                       "how": "python scripts/run_all.py"}
+        gates["G2"]={"value":"정규화 보고서 누락","pass":False,"how":"python scripts/run_all.py"}
+    if lex:
+        st=lex["사전통계"]
+        gates["G3"]={"value":f"어휘 {st['어휘항목_수']} · 고유 표면형 {st['표면형_고유수']} · core {st['출처별']['core']['stems']}/domain {st['출처별']['domain']['stems']} · 무매칭 {lex['무매칭문장']}/{lex['전체문장']}",
+                     "pass": st["표면형_고유수"]>=200 and st["어휘항목_수"]>=200
+                             and st["출처별"].get("domain",{}).get("stems",0)>=30 and "무매칭비율" in lex,
+                     "how":"stats는 중복 제외. 200단어 해석 위험을 보수적으로 제거하기 위해 서로 다른 어휘도 200개 이상 확보."}
     else:
-        st = lex["사전통계"]
-        gates["G3"] = {
-            "value": (f"표면형 {st['표면형_수']}개(명세 ≥200) · 어간 {st['어간_수']}개 "
-                      f"(core {st['출처별']['core']['stems']}/domain {st['출처별']['domain']['stems']}) · "
-                      f"허용꼬리 {st['허용꼬리_수']}개 · 코퍼스 무매칭 문장 {lex['무매칭문장']}/{lex['전체문장']}"
-                      f"({lex['무매칭비율']})"),
-            "pass": bool(st["표면형_수"] >= 200 and st["어간_수"] > 0
-                         and st["출처별"].get("domain", {}).get("stems", 0) >= 30
-                         and "무매칭비율" in lex),
-            "how": "src/lexicon.py::stats + src/evaluate.py::lexicon_coverage — 크기와 커버리지를 같이 적는다"
-                   "(크기만 적는 것은 '많으면 좋다'는 착시를 만든다)",
-        }
-
-    # ── G4: 명세 최소치 — 문장 ≥50, 라벨 ≥100 ─────────────────────────
-    if ex is None or sen is None:
-        gates["G4"] = {"value": "reports/extraction.json · sentiment.json 필요", "pass": False,
-                       "how": "python scripts/run_all.py"}
+        gates["G3"]={"value":"사전 보고서 누락","pass":False,"how":"python scripts/run_all.py"}
+    if ex and sen and mis:
+        rows=mis["표"]
+        gates["G4"]={"value":f"추출 {ex['문장수']}문장 · 감성 {sen['전체_n']}건(이진 {sen['이진_n']}) · Accuracy {sen['이진_정확도']} · macro-F1 {sen['macro_F1']} · 실제 오분류 {len(rows)}건",
+                     "pass": ex["문장수"]>=50 and sen["전체_n"]>=100 and len(rows)>=10
+                             and len(rows)==sen["오답수"] and all(r["정답"]!=r["예측"] and r["원인"]!="미분류" for r in rows),
+                     "how":"corpus 최소치 + misclassification의 원문/정답/예측/원인 관측. F1 평균 범위는 sentiment.json에서 명시."}
     else:
-        n_sent = ex["코퍼스"]["문장수"]
-        n_lab = sen["전체_n"]
-        n_bin = sen["이진_n"]
-        gates["G4"] = {
-            "value": f"추출 테스트 문장 {n_sent}(≥50) · 감성 레이블 {n_lab}(≥100, 이진 {n_bin}+중립 {n_lab - n_bin}) "
-                     f"· 정확도 {sen['이진_정확도']} · macro-F1 {sen['macro_F1']} · 오분류 {sen['오답수']}건(≥10 수집)",
-            "pass": bool(n_sent >= 50 and n_lab >= 100 and sen["오답수"] >= 10),
-            "how": "src/corpus_extract.py(74문장) · src/corpus_sentiment.py(120건) — "
-                   "오분류 10건 이상 수집까지 포함(명세 3-5)",
-        }
-
-    (REP / "gates.json").write_text(json.dumps(gates, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    for k, v in gates.items():
-        print(f"{k}: {'PASS' if v['pass'] else 'FAIL'} — {v['value'][:150]}")
+        gates["G4"]={"value":"추출/감성/오분류 보고서 누락","pass":False,"how":"python scripts/run_all.py"}
+    return gates
 
 
-if __name__ == "__main__":
-    main()
+def main():
+    gates=build_gates()
+    (REP/"gates.json").write_text(json.dumps(gates,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    for name,g in gates.items():
+        print(f"{name}: {'PASS' if g['pass'] else 'FAIL'} — {g['value']}")
+    return 0 if all(g["pass"] for g in gates.values()) else 1
+
+
+if __name__=="__main__":
+    raise SystemExit(main())

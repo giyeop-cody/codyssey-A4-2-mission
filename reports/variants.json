@@ -1,0 +1,182 @@
+[
+  {
+    "pattern": "email",
+    "변형": "기본",
+    "text": "user@domain.com",
+    "gold": [
+      "user@domain.com"
+    ],
+    "got": [
+      "user@domain.com"
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "email",
+    "변형": "점·서브도메인",
+    "text": "user.name@sub.domain.co.kr",
+    "gold": [
+      "user.name@sub.domain.co.kr"
+    ],
+    "got": [
+      "user.name@sub.domain.co.kr"
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "email",
+    "변형": "태그·대문자",
+    "text": "CS+ticket@SHOP.CO.KR",
+    "gold": [
+      "cs+ticket@shop.co.kr"
+    ],
+    "got": [
+      "cs+ticket@shop.co.kr"
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "phone",
+    "변형": "하이픈·서울4자리",
+    "text": "02-1234-5678",
+    "gold": [
+      "02-1234-5678"
+    ],
+    "got": [
+      "02-1234-5678"
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "phone",
+    "변형": "공백·지역번호",
+    "text": "031 1234 5678",
+    "gold": [
+      "031-1234-5678"
+    ],
+    "got": [
+      "031-1234-5678"
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "phone",
+    "변형": "점·휴대전화",
+    "text": "010.1234.5678",
+    "gold": [
+      "010-1234-5678"
+    ],
+    "got": [
+      "010-1234-5678"
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "date",
+    "변형": "한글",
+    "text": "2024년 1월 15일",
+    "gold": [
+      "2024-01-15"
+    ],
+    "got": [
+      "2024-01-15"
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "date",
+    "변형": "슬래시",
+    "text": "2024/01/15",
+    "gold": [
+      "2024-01-15"
+    ],
+    "got": [
+      "2024-01-15"
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "date",
+    "변형": "하이픈",
+    "text": "2024-01-15",
+    "gold": [
+      "2024-01-15"
+    ],
+    "got": [
+      "2024-01-15"
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "money",
+    "변형": "쉼표·원",
+    "text": "10,000원",
+    "gold": [
+      10000
+    ],
+    "got": [
+      10000
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "money",
+    "변형": "복합 단위",
+    "text": "1억 2천만원",
+    "gold": [
+      120000000
+    ],
+    "got": [
+      120000000
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "money",
+    "변형": "외화 기호",
+    "text": "$100",
+    "gold": [
+      130000
+    ],
+    "got": [
+      130000
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "url",
+    "변형": "HTTPS·쿼리",
+    "text": "https://www.example.com/path?query=value",
+    "gold": [
+      "https://www.example.com/path?query=value"
+    ],
+    "got": [
+      "https://www.example.com/path?query=value"
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "url",
+    "변형": "HTTP·포트",
+    "text": "http://example.com:8080/a",
+    "gold": [
+      "http://example.com:8080/a"
+    ],
+    "got": [
+      "http://example.com:8080/a"
+    ],
+    "pass": true
+  },
+  {
+    "pattern": "url",
+    "변형": "www·스킴생략",
+    "text": "www.example.co.kr/path",
+    "gold": [
+      "www.example.co.kr/path"
+    ],
+    "got": [
+      "www.example.co.kr/path"
+    ],
+    "pass": true
+  }
+]

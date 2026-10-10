@@ -1,94 +1,143 @@
-"""추출값 정규화 — '추출'과 '정규화'는 다른 문제다(학습기록 Day 3).
+"""추출값 정규화. 실패는 None, 금액 0은 유효한 정수값이다.
 
-정책 상수는 전부 이 파일에 모아 둔다. 코드 곳곳에 매직넘버가 흩어지면
-'임의 조작'과 '설계 결정'을 구분할 수 없다(README 정책 표가 이 값을 그대로 인용한다).
+정책: 연도 1900~2100, 달력 유효성 검사, 금액은 원화 정수로 HALF_UP 반올림,
+고정 FX, 이메일 전체 소문자, URL은 스킴/호스트만 소문자로 하고 경로/쿼리는 보존.
 """
 import re
+from datetime import date
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from urllib.parse import urlsplit, urlunsplit
 
-# ── 정책 상수 ───────────────────────────────────────────────────────────
-FX = {"USD": 1300, "EUR": 1400, "JPY": 9}      # 원화 환산. 고정 상수임을 선언한다(실시간 환율 아님)
+FX = {"USD": 1300, "EUR": 1400, "JPY": 9}  # 고정 환율; 실시간 시세가 아니다.
 SYMBOL = {"$": "USD", "€": "EUR", "¥": "JPY"}
 UNIT = {"억": 100_000_000, "만": 10_000, "천": 1_000, "백": 100, "십": 10, "원": 1}
-# 복합 단위: '천만'은 1e7 이지만 '천'은 1e3 이다 → 순서를 먼저 본다(사전 실험 오답 '5천원'=5e7 교정)
 COMPOUND_UNIT = {"천만": 10_000_000, "백만": 1_000_000, "십만": 100_000}
 URL_TRAILING = ".,;:!?)]}'\""
-
 _DIGITS = re.compile(r"\D")
+_NUMBER = re.compile(r"(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?")
+_KR_PART = re.compile(r"(\d[\d,]*(?:\.\d+)?)([억천백십만]*)")
+_HOST = re.compile(r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}")
 
 
-# ── 날짜 → ISO 8601 ─────────────────────────────────────────────────────
 def norm_date(raw: str):
-    """'2024년 3월 15일' / '2024/03/15' / '2024. 3. 2' → '2024-03-15'.
-
-    실패(무효 날짜·일 누락)는 None. **None 은 '추출 안 함'과 같은 취급**이며
-    그 사실을 reports/02_normalization.md 정책 표에 남긴다.
-    """
+    """일 누락/범위 밖 연도/존재하지 않는 달력 날짜는 거부한다."""
     nums = re.findall(r"\d+", raw)
-    if len(nums) < 3:
+    if len(nums) != 3:
         return None
-    y, m, d = int(nums[0]), int(nums[1]), int(nums[2])
-    if not (1900 <= y <= 2100 and 1 <= m <= 12 and 1 <= d <= 31):
-        return None                      # '2024/13/45' → 무효 날짜는 정규화 거부
-    return f"{y:04d}-{m:02d}-{d:02d}"
+    y, m, d = map(int, nums)
+    if not 1900 <= y <= 2100:
+        return None
+    try:
+        return date(y, m, d).isoformat()
+    except ValueError:
+        return None
 
 
-# ── 금액 → 정수(원) ─────────────────────────────────────────────────────
+def _number(raw: str):
+    if not _NUMBER.fullmatch(raw):
+        return None
+    try:
+        return Decimal(raw.replace(",", ""))
+    except InvalidOperation:
+        return None
+
+
+def _won(value: Decimal) -> int:
+    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
 def norm_money(raw: str):
-    """'$100'→130000, '1억 2천만원'→120000000, '5천원'→5000, '10,000원'→10000."""
-    raw = raw.strip()
-    for sym, cur in SYMBOL.items():
-        m = re.match(rf"\{sym}\s*([\d,]+(?:\.\d+)?)", raw) if sym in ("$", "€") else \
-            re.match(rf"{sym}\s*([\d,]+(?:\.\d+)?)", raw)
-        if m:
-            return int(round(float(m.group(1).replace(",", "")) * FX[cur]))
+    """0/부호/소수와 독립 단위 그룹을 처리한다. 잘못된 쉼표/단위는 None.
 
-    total = 0
-    for num, unit_run in re.findall(r"(\d[\d,]*)\s*([억천백십만원]*)", raw):
-        unit_run = unit_run.replace("원", "")
-        if unit_run in COMPOUND_UNIT:               # '2천만원' → 2 × 1e7
-            mult = COMPOUND_UNIT[unit_run]
-        else:
-            mult = 1
-            for ch in unit_run:                     # '억', '만', '천' …
-                mult *= UNIT[ch]
-        total += int(num.replace(",", "")) * mult
-    return total if total else None
+    지원: 1억 2천만원, 1만2천원, 1.5만원, -100원, $100.50.
+    '1억2천3백만원'처럼 앞선 단위가 마지막 '만'에 종속되는 축약은 추측하지
+    않고 거부한다(단위 배수가 다시 커지면 거부). 한글 수사도 지원하지 않는다.
+    """
+    raw = re.sub(r"\s+", "", raw)
+    if not raw:
+        return None
+    if raw[0] in SYMBOL:
+        sym, body = raw[0], raw[1:]
+        sign = -1 if body.startswith("-") else 1
+        if body.startswith(("+", "-")):
+            body = body[1:]
+        value = _number(body)
+        return None if value is None else _won(sign * value * FX[SYMBOL[sym]])
+    if not raw.endswith("원"):
+        return None
+    body = raw[:-1]
+    sign = -1 if body.startswith("-") else 1
+    if body.startswith(("+", "-")):
+        body = body[1:]
+    total, cursor, previous = Decimal(0), 0, None
+    for match in _KR_PART.finditer(body):
+        if match.start() != cursor:
+            return None
+        number, units = match.groups()
+        value = _number(number)
+        mult = (COMPOUND_UNIT | UNIT).get(units, 1 if not units else None)
+        if value is None or mult is None or (previous is not None and mult >= previous):
+            return None
+        total += value * mult
+        cursor, previous = match.end(), mult
+    if not cursor or cursor != len(body):
+        return None
+    return _won(sign * total)
 
 
-# ── 전화번호 → 하이픈 통일 ──────────────────────────────────────────────
 def norm_phone(raw: str):
-    """'02 123 4567'→'02-123-4567', '01012345678'→'010-1234-5678'."""
+    """02 지역번호는 먼저 분리(9/10자리), 나머지는 3자리 지역번호(10/11자리)."""
     d = _DIGITS.sub("", raw)
+    if d.startswith("02"):
+        if len(d) in (9, 10):
+            return f"02-{d[2:-4]}-{d[-4:]}"
+        return None
     if len(d) == 11:
         return f"{d[:3]}-{d[3:7]}-{d[7:]}"
     if len(d) == 10:
         return f"{d[:3]}-{d[3:6]}-{d[6:]}"
-    if len(d) == 9 and d.startswith("02"):
-        return f"{d[:2]}-{d[2:5]}-{d[5:]}"
     return None
 
 
-# ── 이메일 / URL ────────────────────────────────────────────────────────
 def norm_email(raw: str):
-    raw = raw.strip().strip(".,;")
-    return raw.lower() if "@" in raw else None
+    """ASCII 이메일 정책. 로컬파트 경계/연속 점과 도메인 형식을 확인한다."""
+    raw = raw.strip().strip(",;").rstrip(".")
+    if raw.count("@") != 1:
+        return None
+    local, host = raw.split("@")
+    if (not re.fullmatch(r"[A-Za-z0-9._%+-]+", local) or local.startswith(".")
+            or local.endswith(".") or ".." in local or not _HOST.fullmatch(host)):
+        return None
+    return raw.lower()
 
 
 def norm_url(raw: str):
-    """후행 문장부호 제거 + TLD 없는 호스트는 None(정책)."""
+    """구조 파싱으로 포트를 호스트와 구분한다. www 표기는 스킴을 추측하지 않는다.
+
+    ASCII TLD가 있는 도메인만 지원. IP/localhost/국제화 도메인과 사용자 인증부는
+    미지원. 후행 문장부호 제거는 본 코퍼스의 휴리스틱이며 모든 URI 문법을 보장하지 않는다.
+    """
     raw = raw.strip().rstrip(URL_TRAILING)
-    host = re.sub(r"^[a-zA-Z]+://", "", raw).split("/")[0].split("?")[0]
-    if not re.search(r"\.[A-Za-z]{2,}$", host):
-        return None                                  # http://localhost:8080
-    return raw
+    has_scheme = "://" in raw
+    if not has_scheme and not raw.lower().startswith("www."):
+        return None
+    try:
+        parsed = urlsplit(raw if has_scheme else "//" + raw)
+        host, port = parsed.hostname, parsed.port
+        if (not host or not _HOST.fullmatch(host) or parsed.username is not None
+                or parsed.password is not None or (has_scheme and parsed.scheme.lower() not in {"http", "https", "ftp"})):
+            return None
+    except ValueError:
+        return None
+    netloc = host.lower() + (f":{port}" if port is not None else "")
+    if has_scheme:
+        return urlunsplit((parsed.scheme.lower(), netloc, parsed.path, parsed.query, parsed.fragment))
+    return urlunsplit(("", netloc, parsed.path, parsed.query, parsed.fragment))[2:]
 
 
-NORMALIZERS = {
-    "date": norm_date, "money": norm_money, "phone": norm_phone,
-    "email": norm_email, "url": norm_url,
-}
+NORMALIZERS = {"date": norm_date, "money": norm_money, "phone": norm_phone,
+               "email": norm_email, "url": norm_url}
 
 
 def normalize(kind: str, raw: str):
-    """패턴별 정규화 진입점. 실패는 None(예외를 삼키지 않는다 — 실패 자체가 데이터)."""
     return NORMALIZERS[kind](raw)

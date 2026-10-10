@@ -183,8 +183,112 @@
       "expected": null,
       "why": "정규화 거부(무효 값)",
       "ok": true
+    },
+    {
+      "type": "phone",
+      "raw": "02-1234-5678",
+      "value": "02-1234-5678",
+      "expected": "02-1234-5678",
+      "why": "정규화 성공",
+      "ok": true
+    },
+    {
+      "type": "phone",
+      "raw": "0212345678",
+      "value": "02-1234-5678",
+      "expected": "02-1234-5678",
+      "why": "정규화 성공",
+      "ok": true
+    },
+    {
+      "type": "phone",
+      "raw": "010 - 1234 - 5678",
+      "value": "010-1234-5678",
+      "expected": "010-1234-5678",
+      "why": "정규화 성공",
+      "ok": true
+    },
+    {
+      "type": "date",
+      "raw": "2024-02-29",
+      "value": "2024-02-29",
+      "expected": "2024-02-29",
+      "why": "정규화 성공",
+      "ok": true
+    },
+    {
+      "type": "date",
+      "raw": "2023-02-29",
+      "value": null,
+      "expected": null,
+      "why": "정규화 거부(무효 값)",
+      "ok": true
+    },
+    {
+      "type": "date",
+      "raw": "2024-02-31",
+      "value": null,
+      "expected": null,
+      "why": "정규화 거부(무효 값)",
+      "ok": true
+    },
+    {
+      "type": "date",
+      "raw": "2024년 4월 31일",
+      "value": null,
+      "expected": null,
+      "why": "정규화 거부(무효 값)",
+      "ok": true
+    },
+    {
+      "type": "money",
+      "raw": "0원",
+      "value": 0,
+      "expected": 0,
+      "why": "정규화 성공",
+      "ok": true
+    },
+    {
+      "type": "money",
+      "raw": "1.5만원",
+      "value": 15000,
+      "expected": 15000,
+      "why": "정규화 성공",
+      "ok": true
+    },
+    {
+      "type": "money",
+      "raw": "-100원",
+      "value": -100,
+      "expected": -100,
+      "why": "정규화 성공",
+      "ok": true
+    },
+    {
+      "type": "money",
+      "raw": "1,00원",
+      "value": null,
+      "expected": null,
+      "why": "정규화 거부(무효 값)",
+      "ok": true
+    },
+    {
+      "type": "url",
+      "raw": "HTTPS://www.example.com/path?q=1",
+      "value": "https://www.example.com/path?q=1",
+      "expected": "https://www.example.com/path?q=1",
+      "why": "정규화 성공",
+      "ok": true
+    },
+    {
+      "type": "url",
+      "raw": "https://example.com:8443/path?q=1",
+      "value": "https://example.com:8443/path?q=1",
+      "expected": "https://example.com:8443/path?q=1",
+      "why": "정규화 성공",
+      "ok": true
     }
   ],
-  "전체": 23,
-  "일치": 23
+  "전체": 36,
+  "일치": 36
 }

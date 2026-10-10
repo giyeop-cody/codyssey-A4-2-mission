@@ -14,13 +14,13 @@ from __future__ import annotations
 from dataclasses import dataclass, asdict
 
 from lexicon import (CLAUSE_SPLIT, CONN_ENDINGS, CONNECTORS, DIMINISHERS,
-                     INTENSIFIERS, is_negation, lookup, tokenize)
+                     INTENSIFIERS, NEG_EMPHASIZERS, is_negation, lookup, tokenize)
 
 
 @dataclass
 class Cfg:
     negate: bool = True          # 부정어 처리
-    double_neg: bool = True      # 설계된 이중부정(감쇠 d=0.5) / False 면 기본 감쇠(d=0.85)
+    double_neg: bool = True      # 감쇠값 선택: True d=0.5 / False d=0.85. 부정 패리티 ON/OFF가 아님
     intensify: bool = True       # 강조어·완화어
     window: int = 2              # 부정어 탐색 범위(토큰 수) — 스윕 대상
     clause_split: bool = True    # 절/연결어미 경계로 부정 범위 제한
@@ -54,6 +54,13 @@ def _negation_count(toks, i: int, cfg: Cfg):
     if i - 1 >= 0 and is_negation(toks[i - 1]):        # '안 좋아요'
         n += 1
     for t in toks[i + 1:i + 1 + cfg.window]:           # '좋지 않아요'
+        # 다음 감성어의 부정을 앞 감성어에 빌려 오지 않는다.
+        # 사전 확장으로 새 단어가 매칭될 때 활성화된 S045 회귀를 먼저 관측하고 추가했다.
+        if lookup(t) is not None:
+            # 단일 공유 부정: '나쁘지도 좋지도 않아요'는 두 '지도'에 부정이 공유된다.
+            # 무조건 다음 감성어에서 끊으면 기존 중립 S110이 새로 틀린다(먼저 관측).
+            if not (toks[i].endswith("지도") and t.endswith("지도")):
+                break
         if is_negation(t):
             n += 1
     return n
@@ -92,6 +99,12 @@ def score(text: str, cfg: Cfg | None = None):
                         emph = (toks[j], DIMINISHERS[toks[j]])
                         break
             neg = _negation_count(toks, i, cfg) if cfg.negate else 0
+            if cfg.intensify and neg:
+                for j in (i - 1, i - 2):
+                    if j >= 0 and toks[j] in NEG_EMPHASIZERS:
+                        mult *= NEG_EMPHASIZERS[toks[j]]
+                        emph = (toks[j], NEG_EMPHASIZERS[toks[j]])
+                        break
             neg_mult = (-d) ** neg if neg else 1.0
             contrib = w * mult * neg_mult
             total += contrib

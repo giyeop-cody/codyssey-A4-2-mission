@@ -1,90 +1,54 @@
-"""게이트 테스트의 실행 전략.
+"""기본/STRICT 검증은 산출물을 수정하지 않는다.
 
-- 기본: 구현이 없으면 **skip**(레포가 초록으로 보이지만 README가 '몇 건이 skip인지'를 말한다).
-- `MISSION_STRICT=1 pytest`: skip → fail. 제출 직전에는 반드시 이 모드(미구현을 남기지 않기 위한 장치).
-- '통과하지만 무의미한 테스트'를 피하려고, 모든 게이트는 **측정 대상 파일**이 있을 때만 실행된다.
+재생성은 MISSION_BOOTSTRAP=1일 때만 세션당 한 번 수행한다.
+미구현/증거 누락은 기본에서 skip될 수 있으므로 제출 직전에는 STRICT를 사용한다.
+STRICT는 needs()의 skip을 비활성화하여 실제 assert가 실패하게 한다.
 """
 import os
 import pathlib
 import subprocess
 import sys
-
 import pytest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-STRICT = os.environ.get("MISSION_STRICT") == "1"
-
-# 감사(2026-10-06) 반영 — A2-1 에서 이미 겪은 '자가치유' 문제를 이 레포에도 적용한다.
-# 이전 conftest 는 매 테스트 전에 run_all·record_gates 를 **항상** 실행했다.
-# 그러면 커밋된 산출물이 틀려도 테스트가 스스로 다시 만들어 통과한다 → 검증 대상이 사라진다.
-# 이제: gates.json 이 있으면 재생성하지 않는다. `MISSION_BOOTSTRAP=1` 을 줘야 재생성한다.
-BOOTSTRAP = os.environ.get("MISSION_BOOTSTRAP") == "1"
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+STRICT=os.environ.get('MISSION_STRICT')=='1'
+BOOTSTRAP=os.environ.get('MISSION_BOOTSTRAP')=='1'
 
 
-def implemented() -> bool:
-    """미션 코드가 한 줄이라도 있는가. 없으면 게이트 검사는 판정할 대상이 없다."""
-    return (ROOT / "reports" / "gates.json").exists() or any((ROOT / d).exists() for d in ("src", "figures", "notebooks"))
+def implemented():
+    return any((ROOT/d).exists() for d in ('src','figures','notebooks')) or (ROOT/'reports/gates.json').exists()
 
 
 def ensure_inputs():
-    """클론 직후·삭제된 상태에서도 테스트가 돌아가도록 파생 산출물을 만든다(autouse fixture 가 매 테스트 전에 호출).
-
-    교훈 2건:
-    - 산출물을 gitignore 하고 '존재 검사'만 하면 클론에서 tests 가 붉어진다(그래서 figures·reports 는 추적).
-    - bootstrap 을 test_self_check 안에만 두면 gate 테스트는 그걸 모른다(2026-09-16: 클론에서 4→5 failed).
-      그래서 **conftest 의 autouse** 로 둔다.
-    """
-    have_run_all = (ROOT / "scripts" / "run_all.py").exists()
-    if not have_run_all:
-        return                                   # 미구현 레포: skip 판정은 needs() 가 한다
-    figs_ok = (ROOT / "figures").exists() and any((ROOT / "figures").glob("*.png"))
-    metrics_ok = (ROOT / "reports" / "metrics.json").exists()
-    gates_ok = (ROOT / "reports" / "gates.json").exists()
-    if gates_ok and not BOOTSTRAP:
-        return                                   # 커밋된 산출물을 그대로 검증한다(재생성 금지)
-    if BOOTSTRAP or not (figs_ok and metrics_ok):
-        subprocess.run([sys.executable, "scripts/run_all.py"], cwd=ROOT, check=True,
-                       capture_output=True, text=True)
-    if BOOTSTRAP or not gates_ok:
-        subprocess.run([sys.executable, "scripts/record_gates.py"], cwd=ROOT, check=True,
-                       capture_output=True, text=True)
+    if not BOOTSTRAP:
+        return
+    if not (ROOT/'scripts/run_all.py').exists():
+        return
+    subprocess.run([sys.executable,'scripts/run_all.py'],cwd=ROOT,check=True,capture_output=True,text=True)
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse=True,scope='session')
 def _bootstrap():
     ensure_inputs()
 
 
-def gate_record(gid: str):
-    """게이트 판정은 '이 레포가 **재서**한 값'으로만 내린다.
-
-    reports/gates.json 형식:  {"G1": {"value": "IoU 52.4%", "pass": true, "how": "evaluate.py"}}
-    이 파일이 없거나 항목이 없으면 실패다. '검사했는데 아무것도 말하지 않는' 상태를 막는 계약이다.
-    """
+def gate_record(gid):
     import json
-    f = ROOT / "reports" / "gates.json"
-    if not f.exists():
-        raise AssertionError(f"{gid}: reports/gates.json 이 없다 → 게이트별 실측값을 먼저 기록하라")
-    d = json.loads(f.read_text(encoding="utf-8"))
-    if gid not in d:
-        raise AssertionError(f"{gid}: gates.json 에 항목이 없다(키 목록: {sorted(d)})")
-    rec = d[gid]
-    assert set(("value", "pass")) <= set(rec), f"{gid}: {{'value':…,'pass':…}} 형식이어야 한다"
-    assert rec["pass"] is True, f"{gid}: 통과 실패 — 측정값 {rec['value']}"
+    path=ROOT/'reports/gates.json'
+    assert path.exists(), f'{gid}: gates.json 누락. 기본 테스트는 복구하지 않음; 명시적으로 run_all을 실행하라.'
+    gates=json.loads(path.read_text(encoding='utf-8'))
+    assert gid in gates, f'{gid}: 게이트 항목 누락'
+    rec=gates[gid]
+    assert {'value','pass'} <= set(rec), f'{gid}: value/pass 필요'
+    assert rec['pass'] is True, f"{gid}: FAIL — {rec['value']}"
+    # 이 플래그 검사만으로 끝내지 않는다. test_report_integrity가 live 값을 대조한다.
     return rec
 
 
-def needs(*rel: str):
-    """게이트의 증거 파일 기준 마크.
-
-    - 미구현 + 기본        → skip  (초록이지만 README가 skip 수를 말한다)
-    - 미구현 + STRICT      → 실행 → 본문 assert 가 **실패**한다(미구현을 남기지 않음)
-    - 구현됨 + 증거 없음   → skip / STRICT이면 실패
-    - 구현됨 + 증거 있음   → 실행
-    """
-    missing = [r for r in rel if not (ROOT / r).exists()]
+def needs(*rel):
+    missing=[r for r in rel if not (ROOT/r).exists()]
     if not implemented():
-        return pytest.mark.skipif(not STRICT, reason="미션 미구현 — 구현 후 실행")
+        return pytest.mark.skipif(not STRICT,reason='미션 미구현 — STRICT에서는 실제 검증 실패')
     if missing:
-        return pytest.mark.skipif(not STRICT, reason="산출물 없음: " + ", ".join(missing))
-    return pytest.mark.skipif(False, reason="")
+        return pytest.mark.skipif(not STRICT,reason='산출물 누락: '+', '.join(missing))
+    return pytest.mark.skipif(False,reason='')
