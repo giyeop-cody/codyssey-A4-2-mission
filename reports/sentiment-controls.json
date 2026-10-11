@@ -1,0 +1,445 @@
+{
+  "rows": [
+    {
+      "text": "영화가 재미없는 건 아니야",
+      "default": {
+        "score": 1.0,
+        "label": 1,
+        "evidence": [
+          {
+            "clause": 0,
+            "token": "재미없는",
+            "stem": "재미없",
+            "사전가중치": -2.0,
+            "출처": "core",
+            "매칭": "표면형",
+            "강조어": null,
+            "강조배수": 1.0,
+            "부정수": 1,
+            "부정배수": -0.5,
+            "기여": 1.0
+          }
+        ],
+        "mixed": false,
+        "sentiment_kind": "positive",
+        "positive_score": 1.0,
+        "negative_score": 0,
+        "clauses": [
+          "영화가 재미없는 건 아니야"
+        ],
+        "cfg": {
+          "negate": true,
+          "double_neg": true,
+          "intensify": true,
+          "window": 2,
+          "clause_split": true,
+          "parity_no_damp": false,
+          "neutral": 0.5
+        }
+      },
+      "wide_window": {
+        "score": 1.0,
+        "label": 1,
+        "evidence": [
+          {
+            "clause": 0,
+            "token": "재미없는",
+            "stem": "재미없",
+            "사전가중치": -2.0,
+            "출처": "core",
+            "매칭": "표면형",
+            "강조어": null,
+            "강조배수": 1.0,
+            "부정수": 1,
+            "부정배수": -0.5,
+            "기여": 1.0
+          }
+        ],
+        "mixed": false,
+        "sentiment_kind": "positive",
+        "positive_score": 1.0,
+        "negative_score": 0,
+        "clauses": [
+          "영화가 재미없는 건 아니야"
+        ],
+        "cfg": {
+          "negate": true,
+          "double_neg": true,
+          "intensify": true,
+          "window": 6,
+          "clause_split": true,
+          "parity_no_damp": false,
+          "neutral": 0.5
+        }
+      }
+    },
+    {
+      "text": "안 좋지 않아요",
+      "default": {
+        "score": 0.5,
+        "label": 0,
+        "evidence": [
+          {
+            "clause": 0,
+            "token": "좋지",
+            "stem": "좋",
+            "사전가중치": 2.0,
+            "출처": "core",
+            "매칭": "표면형",
+            "강조어": null,
+            "강조배수": 1.0,
+            "부정수": 2,
+            "부정배수": 0.25,
+            "기여": 0.5
+          }
+        ],
+        "mixed": false,
+        "sentiment_kind": "neutral",
+        "positive_score": 0.5,
+        "negative_score": 0,
+        "clauses": [
+          "안 좋지 않아요"
+        ],
+        "cfg": {
+          "negate": true,
+          "double_neg": true,
+          "intensify": true,
+          "window": 2,
+          "clause_split": true,
+          "parity_no_damp": false,
+          "neutral": 0.5
+        }
+      },
+      "wide_window": {
+        "score": 0.5,
+        "label": 0,
+        "evidence": [
+          {
+            "clause": 0,
+            "token": "좋지",
+            "stem": "좋",
+            "사전가중치": 2.0,
+            "출처": "core",
+            "매칭": "표면형",
+            "강조어": null,
+            "강조배수": 1.0,
+            "부정수": 2,
+            "부정배수": 0.25,
+            "기여": 0.5
+          }
+        ],
+        "mixed": false,
+        "sentiment_kind": "neutral",
+        "positive_score": 0.5,
+        "negative_score": 0,
+        "clauses": [
+          "안 좋지 않아요"
+        ],
+        "cfg": {
+          "negate": true,
+          "double_neg": true,
+          "intensify": true,
+          "window": 6,
+          "clause_split": true,
+          "parity_no_damp": false,
+          "neutral": 0.5
+        }
+      }
+    },
+    {
+      "text": "안 나쁘지 않아요",
+      "default": {
+        "score": -0.5,
+        "label": 0,
+        "evidence": [
+          {
+            "clause": 0,
+            "token": "나쁘지",
+            "stem": "나쁘",
+            "사전가중치": -2.0,
+            "출처": "core",
+            "매칭": "표면형",
+            "강조어": null,
+            "강조배수": 1.0,
+            "부정수": 2,
+            "부정배수": 0.25,
+            "기여": -0.5
+          }
+        ],
+        "mixed": false,
+        "sentiment_kind": "neutral",
+        "positive_score": 0,
+        "negative_score": -0.5,
+        "clauses": [
+          "안 나쁘지 않아요"
+        ],
+        "cfg": {
+          "negate": true,
+          "double_neg": true,
+          "intensify": true,
+          "window": 2,
+          "clause_split": true,
+          "parity_no_damp": false,
+          "neutral": 0.5
+        }
+      },
+      "wide_window": {
+        "score": -0.5,
+        "label": 0,
+        "evidence": [
+          {
+            "clause": 0,
+            "token": "나쁘지",
+            "stem": "나쁘",
+            "사전가중치": -2.0,
+            "출처": "core",
+            "매칭": "표면형",
+            "강조어": null,
+            "강조배수": 1.0,
+            "부정수": 2,
+            "부정배수": 0.25,
+            "기여": -0.5
+          }
+        ],
+        "mixed": false,
+        "sentiment_kind": "neutral",
+        "positive_score": 0,
+        "negative_score": -0.5,
+        "clauses": [
+          "안 나쁘지 않아요"
+        ],
+        "cfg": {
+          "negate": true,
+          "double_neg": true,
+          "intensify": true,
+          "window": 6,
+          "clause_split": true,
+          "parity_no_damp": false,
+          "neutral": 0.5
+        }
+      }
+    },
+    {
+      "text": "좋아요. 나빠요.",
+      "default": {
+        "score": 0.0,
+        "label": 0,
+        "evidence": [
+          {
+            "clause": 0,
+            "token": "좋아요",
+            "stem": "좋",
+            "사전가중치": 2.0,
+            "출처": "core",
+            "매칭": "표면형",
+            "강조어": null,
+            "강조배수": 1.0,
+            "부정수": 0,
+            "부정배수": 1.0,
+            "기여": 2.0
+          },
+          {
+            "clause": 1,
+            "token": "나빠요",
+            "stem": "나쁘",
+            "사전가중치": -2.0,
+            "출처": "core",
+            "매칭": "표면형",
+            "강조어": null,
+            "강조배수": 1.0,
+            "부정수": 0,
+            "부정배수": 1.0,
+            "기여": -2.0
+          }
+        ],
+        "mixed": true,
+        "sentiment_kind": "mixed",
+        "positive_score": 2.0,
+        "negative_score": -2.0,
+        "clauses": [
+          "좋아요",
+          "나빠요"
+        ],
+        "cfg": {
+          "negate": true,
+          "double_neg": true,
+          "intensify": true,
+          "window": 2,
+          "clause_split": true,
+          "parity_no_damp": false,
+          "neutral": 0.5
+        }
+      },
+      "wide_window": {
+        "score": 0.0,
+        "label": 0,
+        "evidence": [
+          {
+            "clause": 0,
+            "token": "좋아요",
+            "stem": "좋",
+            "사전가중치": 2.0,
+            "출처": "core",
+            "매칭": "표면형",
+            "강조어": null,
+            "강조배수": 1.0,
+            "부정수": 0,
+            "부정배수": 1.0,
+            "기여": 2.0
+          },
+          {
+            "clause": 1,
+            "token": "나빠요",
+            "stem": "나쁘",
+            "사전가중치": -2.0,
+            "출처": "core",
+            "매칭": "표면형",
+            "강조어": null,
+            "강조배수": 1.0,
+            "부정수": 0,
+            "부정배수": 1.0,
+            "기여": -2.0
+          }
+        ],
+        "mixed": true,
+        "sentiment_kind": "mixed",
+        "positive_score": 2.0,
+        "negative_score": -2.0,
+        "clauses": [
+          "좋아요",
+          "나빠요"
+        ],
+        "cfg": {
+          "negate": true,
+          "double_neg": true,
+          "intensify": true,
+          "window": 6,
+          "clause_split": true,
+          "parity_no_damp": false,
+          "neutral": 0.5
+        }
+      }
+    },
+    {
+      "text": "보통입니다.",
+      "default": {
+        "score": 0.0,
+        "label": 0,
+        "evidence": [],
+        "mixed": false,
+        "sentiment_kind": "neutral",
+        "positive_score": 0,
+        "negative_score": 0,
+        "clauses": [
+          "보통입니다"
+        ],
+        "cfg": {
+          "negate": true,
+          "double_neg": true,
+          "intensify": true,
+          "window": 2,
+          "clause_split": true,
+          "parity_no_damp": false,
+          "neutral": 0.5
+        }
+      },
+      "wide_window": {
+        "score": 0.0,
+        "label": 0,
+        "evidence": [],
+        "mixed": false,
+        "sentiment_kind": "neutral",
+        "positive_score": 0,
+        "negative_score": 0,
+        "clauses": [
+          "보통입니다"
+        ],
+        "cfg": {
+          "negate": true,
+          "double_neg": true,
+          "intensify": true,
+          "window": 6,
+          "clause_split": true,
+          "parity_no_damp": false,
+          "neutral": 0.5
+        }
+      }
+    },
+    {
+      "text": "영화가 재미없는 것이라고 생각하는 건 전혀 아니야",
+      "default": {
+        "score": -2.0,
+        "label": -1,
+        "evidence": [
+          {
+            "clause": 0,
+            "token": "재미없는",
+            "stem": "재미없",
+            "사전가중치": -2.0,
+            "출처": "core",
+            "매칭": "표면형",
+            "강조어": null,
+            "강조배수": 1.0,
+            "부정수": 0,
+            "부정배수": 1.0,
+            "기여": -2.0
+          }
+        ],
+        "mixed": false,
+        "sentiment_kind": "negative",
+        "positive_score": 0,
+        "negative_score": -2.0,
+        "clauses": [
+          "영화가 재미없는 것이라고",
+          "생각하는 건 전혀 아니야"
+        ],
+        "cfg": {
+          "negate": true,
+          "double_neg": true,
+          "intensify": true,
+          "window": 2,
+          "clause_split": true,
+          "parity_no_damp": false,
+          "neutral": 0.5
+        }
+      },
+      "wide_window": {
+        "score": -2.0,
+        "label": -1,
+        "evidence": [
+          {
+            "clause": 0,
+            "token": "재미없는",
+            "stem": "재미없",
+            "사전가중치": -2.0,
+            "출처": "core",
+            "매칭": "표면형",
+            "강조어": null,
+            "강조배수": 1.0,
+            "부정수": 0,
+            "부정배수": 1.0,
+            "기여": -2.0
+          }
+        ],
+        "mixed": false,
+        "sentiment_kind": "negative",
+        "positive_score": 0,
+        "negative_score": -2.0,
+        "clauses": [
+          "영화가 재미없는 것이라고",
+          "생각하는 건 전혀 아니야"
+        ],
+        "cfg": {
+          "negate": true,
+          "double_neg": true,
+          "intensify": true,
+          "window": 6,
+          "clause_split": true,
+          "parity_no_damp": false,
+          "neutral": 0.5
+        }
+      }
+    }
+  ],
+  "scope": "hand-authored scope probes, not aggregate accuracy; long-range syntax remains limited"
+}

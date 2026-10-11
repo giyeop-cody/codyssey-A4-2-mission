@@ -1,0 +1,11 @@
+{
+  "mission": "A4-2",
+  "command": "python -m pytest -q",
+  "exit_code": 0,
+  "summary": [
+    "    ParserElement.enablePackrat()",
+    "",
+    "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+    "109 passed, 24 warnings in 8.54s"
+  ]
+}

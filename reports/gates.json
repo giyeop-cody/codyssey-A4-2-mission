@@ -1,6 +1,6 @@
 {
   "G1": {
-    "value": "url P=1.0 R=1.0 TP12/FP0/FN0 · email P=1.0 R=1.0 TP14/FP0/FN0 · phone P=1.0 R=1.0 TP15/FP0/FN0 · date P=1.0 R=1.0 TP16/FP0/FN0 · money P=1.0 R=1.0 TP13/FP0/FN0 · 문장 74 · 패턴별 최소 11 · 실제 변형 15/15 · 한계 실패 10건",
+    "value": "url P=1.0 R=1.0 TP12/FP0/FN0 · email P=1.0 R=1.0 TP14/FP0/FN0 · phone P=1.0 R=1.0 TP16/FP0/FN0 · date P=1.0 R=1.0 TP16/FP0/FN0 · money P=1.0 R=1.0 TP13/FP0/FN0 · 문장 74 · 패턴별 최소 11 · 실제 변형 15/15 · 한계 실패 5건",
     "pass": true,
     "how": "eval_extraction의 출현별 multiset + variant_report 실제 15입력 + failure_report 원문/gold/실측. 기본 코퍼스와 확장 한계는 분리."
   },

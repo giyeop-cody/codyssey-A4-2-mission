@@ -1,0 +1,172 @@
+[
+  {
+    "id": "L01",
+    "pattern": "phone",
+    "text": "고객센터 1588-1234",
+    "gold": [
+      "1588-1234"
+    ],
+    "got": [
+      "1588-1234"
+    ],
+    "passed": true
+  },
+  {
+    "id": "L02",
+    "pattern": "phone",
+    "text": "연락처 +82 (0)10-1234-5678",
+    "gold": [
+      "010-1234-5678"
+    ],
+    "got": [
+      "010-1234-5678"
+    ],
+    "passed": true
+  },
+  {
+    "id": "L03",
+    "pattern": "email",
+    "text": "문의 홍길동@example.com",
+    "gold": [
+      "홍길동@example.com"
+    ],
+    "got": [
+      "홍길동@example.com"
+    ],
+    "passed": true
+  },
+  {
+    "id": "L04",
+    "pattern": "email",
+    "text": "메일 user@도메인.한국",
+    "gold": [
+      "user@도메인.한국"
+    ],
+    "got": [
+      "user@도메인.한국"
+    ],
+    "passed": true
+  },
+  {
+    "id": "L05",
+    "pattern": "url",
+    "text": "링크 https://예시.한국/path",
+    "gold": [
+      "https://예시.한국/path"
+    ],
+    "got": [
+      "https://예시.한국/path"
+    ],
+    "passed": true
+  },
+  {
+    "id": "L06",
+    "pattern": "url",
+    "text": "링크 https://example.com/a_(b)",
+    "gold": [
+      "https://example.com/a_(b)"
+    ],
+    "got": [
+      "https://example.com/a_(b)"
+    ],
+    "passed": true
+  },
+  {
+    "id": "L07",
+    "pattern": "url",
+    "text": "링크 www.example.com?x=1",
+    "gold": [
+      "www.example.com?x=1"
+    ],
+    "got": [
+      "www.example.com?x=1"
+    ],
+    "passed": true
+  },
+  {
+    "id": "L08",
+    "pattern": "money",
+    "text": "가격 삼만원",
+    "gold": [
+      30000
+    ],
+    "got": [
+      30000
+    ],
+    "passed": true
+  },
+  {
+    "id": "L09",
+    "pattern": "date",
+    "text": "기한 March 15, 2024",
+    "gold": [
+      "2024-03-15"
+    ],
+    "got": [
+      "2024-03-15"
+    ],
+    "passed": true
+  },
+  {
+    "id": "L10",
+    "pattern": "phone",
+    "text": "전화 ０１０－１２３４－５６７８",
+    "gold": [
+      "010-1234-5678"
+    ],
+    "got": [
+      "010-1234-5678"
+    ],
+    "passed": true
+  },
+  {
+    "id": "L11",
+    "pattern": "email",
+    "text": "메일 \"user name\"@example.com",
+    "gold": [
+      "\"user name\"@example.com"
+    ],
+    "got": [],
+    "passed": false
+  },
+  {
+    "id": "L12",
+    "pattern": "date",
+    "text": "기한 15 March 2024",
+    "gold": [
+      "2024-03-15"
+    ],
+    "got": [],
+    "passed": false
+  },
+  {
+    "id": "L13",
+    "pattern": "phone",
+    "text": "전화 +1-202-555-0123",
+    "gold": [
+      "+1-202-555-0123"
+    ],
+    "got": [],
+    "passed": false
+  },
+  {
+    "id": "L14",
+    "pattern": "money",
+    "text": "가격 ₩1000",
+    "gold": [
+      1000
+    ],
+    "got": [],
+    "passed": false
+  },
+  {
+    "id": "L15",
+    "pattern": "url",
+    "text": "링크 http://192.0.2.1/path",
+    "gold": [
+      "http://192.0.2.1/path"
+    ],
+    "got": [],
+    "passed": false
+  }
+]

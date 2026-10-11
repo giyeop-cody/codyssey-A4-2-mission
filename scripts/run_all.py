@@ -65,6 +65,10 @@ def main():
     rob = EV.eval_robustness()
     rob["섭동_정의"] = {k: "원문 문자열의 형식 변형; 정규화된 gold의 의미를 유지" for k in EV.PERTURBATIONS}
     variants, failures = EV.variant_report(), EV.failure_report()
+    from validation_cases import LIMITATION_CASES
+    dump("extension-challenges.json", [dict(id=i,pattern=p,text=t,gold=g,
+         got=EX.extract_by_type(t)[p],passed=EX.extract_by_type(t)[p]==g)
+         for i,p,c,t,g,why in LIMITATION_CASES])
     sen = EV.eval_sentiment()
     sen["이중부정_발화횟수"] = EV.negation_multiplicity()
     mis, ab = EV.misclassification_report(sen), EV.eval_ablation()

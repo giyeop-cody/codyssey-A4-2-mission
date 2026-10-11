@@ -116,7 +116,13 @@ def score(text: str, cfg: Cfg | None = None):
             })
 
     label = 1 if total > cfg.neutral else (-1 if total < -cfg.neutral else 0)
+    positive = sum(e["기여"] for e in evidence if e["기여"] > 0)
+    negative = sum(e["기여"] for e in evidence if e["기여"] < 0)
+    mixed = positive > cfg.neutral and negative < -cfg.neutral
     return {"score": round(total, 3), "label": label, "evidence": evidence,
+            "mixed": mixed, "sentiment_kind": "mixed" if mixed else
+            ("positive" if label == 1 else "negative" if label == -1 else "neutral"),
+            "positive_score": round(positive, 3), "negative_score": round(negative, 3),
             "clauses": [" ".join(c) for c in clauses], "cfg": asdict(cfg)}
 
 

@@ -3,6 +3,7 @@
 게이트 G1(5패턴 P·R)과 G2(정규화 전→후 표)가 모두 이 모듈 하나를 본다.
 """
 # src 를 sys.path 에 넣고 평면 import 한다(A2-1·A1-1 과 같은 꼴: `sys.path.insert(0, ROOT/'src')`).
+import unicodedata
 from normalizers import normalize  # noqa: E402
 from patterns import PATTERNS, PRIORITY  # noqa: E402
 
@@ -11,15 +12,23 @@ _ORDER = {name: i for i, name in enumerate(PRIORITY)}
 
 def _candidates(text):
     """모든 패턴의 매치를 모은다. value 가 None(정규화 실패)인 것도 **일단** 남긴다."""
+    # Per-character compatibility folding preserves a map back to original spans.
+    parts, origins = [], []
+    for i, char in enumerate(text):
+        folded = unicodedata.normalize("NFKC", char)
+        parts.append(folded)
+        origins.extend([i] * len(folded))
+    normalized = "".join(parts)
     out = []
     for name in PRIORITY:
-        for m in PATTERNS[name].finditer(text):
-            raw = m.group()
+        for m in PATTERNS[name].finditer(normalized):
+            span = (origins[m.start()], origins[m.end() - 1] + 1)
+            raw = text[span[0]:span[1]]
             out.append({
                 "type": name,
                 "raw": raw,
-                "span": m.span(),
-                "value": normalize(name, raw),
+                "span": span,
+                "value": normalize(name, m.group()),
             })
     return out
 

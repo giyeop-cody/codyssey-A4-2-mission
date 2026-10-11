@@ -76,7 +76,7 @@ def test_url_priority_beats_money():
 
 def test_trap_cases_extract_nothing():
     traps = ["이메일: user @ domain .com (공백)", "contact user@domain (TLD 없음)",
-             "고객센터 1588-1234", "010_1234_5678 (밑줄)", "예: www.example (TLD 없음)",
+             "010_1234_5678 (밑줄)", "예: www.example (TLD 없음)",
              "example.com (스킴 없음)", "1,000원권 지폐입니다", "3개월 무이자 할부"]
     for t in traps:
         assert sum(len(v) for v in EX.extract_by_type(t).values()) == 0, t

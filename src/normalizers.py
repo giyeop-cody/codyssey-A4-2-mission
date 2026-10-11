@@ -4,6 +4,7 @@
 고정 FX, 이메일 전체 소문자, URL은 스킴/호스트만 소문자로 하고 경로/쿼리는 보존.
 """
 import re
+import unicodedata
 from datetime import date
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from urllib.parse import urlsplit, urlunsplit
@@ -21,6 +22,12 @@ _HOST = re.compile(r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}
 
 def norm_date(raw: str):
     """일 누락/범위 밖 연도/존재하지 않는 달력 날짜는 거부한다."""
+    months = {name.lower(): i for i, name in enumerate(
+        ("January", "February", "March", "April", "May", "June", "July", "August",
+         "September", "October", "November", "December"), 1)}
+    english = re.fullmatch(r"([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})", raw.strip())
+    if english and english[1].lower() in months:
+        raw = f"{english[3]}-{months[english[1].lower()]}-{english[2]}"
     nums = re.findall(r"\d+", raw)
     if len(nums) != 3:
         return None
@@ -51,9 +58,12 @@ def norm_money(raw: str):
 
     지원: 1억 2천만원, 1만2천원, 1.5만원, -100원, $100.50.
     '1억2천3백만원'처럼 앞선 단위가 마지막 '만'에 종속되는 축약은 추측하지
-    않고 거부한다(단위 배수가 다시 커지면 거부). 한글 수사도 지원하지 않는다.
+    않고 거부한다(단위 배수가 다시 커지면 거부). 단일 한글 수사+단위는 지원하고 복합 한글 수사는 추측하지 않는다.
     """
     raw = re.sub(r"\s+", "", raw)
+    korean = re.fullmatch(r"([일이삼사오육칠팔구])(억|천|백|십|만)원", raw)
+    if korean:
+        return ("일이삼사오육칠팔구".index(korean[1]) + 1) * UNIT[korean[2]]
     if not raw:
         return None
     if raw[0] in SYMBOL:
@@ -87,7 +97,11 @@ def norm_money(raw: str):
 
 def norm_phone(raw: str):
     """02 지역번호는 먼저 분리(9/10자리), 나머지는 3자리 지역번호(10/11자리)."""
+    raw = unicodedata.normalize("NFKC", raw)
+    raw = re.sub(r"^\+82\s*(?:\(0\)\s*)?0?", "0", raw)
     d = _DIGITS.sub("", raw)
+    if len(d) == 8 and d[:2] in {"15", "16", "18"}:
+        return f"{d[:4]}-{d[4:]}"
     if d.startswith("02"):
         if len(d) in (9, 10):
             return f"02-{d[2:-4]}-{d[-4:]}"
@@ -99,14 +113,27 @@ def norm_phone(raw: str):
     return None
 
 
+def valid_host(host: str) -> bool:
+    """Unicode domain labels are validated through IDNA, preserving display form."""
+    try:
+        ascii_host = host.encode("idna").decode("ascii")
+    except UnicodeError:
+        return False
+    labels = ascii_host.split(".")
+    return (len(labels) >= 2 and all(0 < len(x) <= 63 and
+            re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?", x)
+            for x in labels) and (re.fullmatch(r"[A-Za-z]{2,}", labels[-1]) is not None
+                                  or labels[-1].startswith("xn--")))
+
+
 def norm_email(raw: str):
-    """ASCII 이메일 정책. 로컬파트 경계/연속 점과 도메인 형식을 확인한다."""
+    """Unicode 이메일 정책(IDNA 호스트 검증, 표시형 보존). 로컬파트 경계/연속 점과 도메인 형식을 확인한다."""
     raw = raw.strip().strip(",;").rstrip(".")
     if raw.count("@") != 1:
         return None
     local, host = raw.split("@")
-    if (not re.fullmatch(r"[A-Za-z0-9._%+-]+", local) or local.startswith(".")
-            or local.endswith(".") or ".." in local or not _HOST.fullmatch(host)):
+    if (not re.fullmatch(r"[\w.%+\-]+", local) or local.startswith(".")
+            or local.endswith(".") or ".." in local or not valid_host(host)):
         return None
     return raw.lower()
 
@@ -114,17 +141,19 @@ def norm_email(raw: str):
 def norm_url(raw: str):
     """구조 파싱으로 포트를 호스트와 구분한다. www 표기는 스킴을 추측하지 않는다.
 
-    ASCII TLD가 있는 도메인만 지원. IP/localhost/국제화 도메인과 사용자 인증부는
+    IDNA로 유효한 Unicode 도메인도 지원. IP/localhost/사용자 인증부는
     미지원. 후행 문장부호 제거는 본 코퍼스의 휴리스틱이며 모든 URI 문법을 보장하지 않는다.
     """
-    raw = raw.strip().rstrip(URL_TRAILING)
+    raw = raw.strip().rstrip(".,;:!?'\"")
+    while raw.endswith(")") and raw.count(")") > raw.count("("):
+        raw = raw[:-1]
     has_scheme = "://" in raw
     if not has_scheme and not raw.lower().startswith("www."):
         return None
     try:
         parsed = urlsplit(raw if has_scheme else "//" + raw)
         host, port = parsed.hostname, parsed.port
-        if (not host or not _HOST.fullmatch(host) or parsed.username is not None
+        if (not host or not valid_host(host) or parsed.username is not None
                 or parsed.password is not None or (has_scheme and parsed.scheme.lower() not in {"http", "https", "ftp"})):
             return None
     except ValueError:
