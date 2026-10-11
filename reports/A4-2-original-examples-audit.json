@@ -1,0 +1,138 @@
+[
+  {
+    "type": "email",
+    "input": "user@domain.com",
+    "expected": "user@domain.com",
+    "actual": [
+      "user@domain.com"
+    ],
+    "pass": true
+  },
+  {
+    "type": "email",
+    "input": "user.name@sub.domain.co.kr",
+    "expected": "user.name@sub.domain.co.kr",
+    "actual": [
+      "user.name@sub.domain.co.kr"
+    ],
+    "pass": true
+  },
+  {
+    "type": "email",
+    "input": "support+news@example.org",
+    "expected": "support+news@example.org",
+    "actual": [
+      "support+news@example.org"
+    ],
+    "pass": true
+  },
+  {
+    "type": "phone",
+    "input": "010-1234-5678",
+    "expected": "010-1234-5678",
+    "actual": [
+      "010-1234-5678"
+    ],
+    "pass": true
+  },
+  {
+    "type": "phone",
+    "input": "02-123-4567",
+    "expected": "02-123-4567",
+    "actual": [
+      "02-123-4567"
+    ],
+    "pass": true
+  },
+  {
+    "type": "phone",
+    "input": "031-1234-5678",
+    "expected": "031-1234-5678",
+    "actual": [
+      "031-1234-5678"
+    ],
+    "pass": true
+  },
+  {
+    "type": "date",
+    "input": "2024년 1월 15일",
+    "expected": "2024-01-15",
+    "actual": [
+      "2024-01-15"
+    ],
+    "pass": true
+  },
+  {
+    "type": "date",
+    "input": "2024/01/15",
+    "expected": "2024-01-15",
+    "actual": [
+      "2024-01-15"
+    ],
+    "pass": true
+  },
+  {
+    "type": "date",
+    "input": "2024-01-15",
+    "expected": "2024-01-15",
+    "actual": [
+      "2024-01-15"
+    ],
+    "pass": true
+  },
+  {
+    "type": "money",
+    "input": "10,000원",
+    "expected": 10000,
+    "actual": [
+      10000
+    ],
+    "pass": true
+  },
+  {
+    "type": "money",
+    "input": "1억 2천만원",
+    "expected": 120000000,
+    "actual": [
+      120000000
+    ],
+    "pass": true
+  },
+  {
+    "type": "money",
+    "input": "$100",
+    "expected": 130000,
+    "actual": [
+      130000
+    ],
+    "pass": true
+  },
+  {
+    "type": "url",
+    "input": "https://www.example.com/path?query=value",
+    "expected": "https://www.example.com/path?query=value",
+    "actual": [
+      "https://www.example.com/path?query=value"
+    ],
+    "pass": true
+  },
+  {
+    "type": "url",
+    "input": "http://example.org",
+    "expected": "http://example.org",
+    "actual": [
+      "http://example.org"
+    ],
+    "pass": true
+  },
+  {
+    "type": "url",
+    "input": "www.example.com?x=1",
+    "expected": "www.example.com?x=1",
+    "actual": [
+      "www.example.com?x=1"
+    ],
+    "pass": true,
+    "policy": "www URL retains absent scheme; https is not inferred"
+  }
+]

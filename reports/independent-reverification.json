@@ -1,0 +1,22 @@
+{
+  "mission": "A4-2",
+  "source": {
+    "taskmap_commit": "e032f3468fab2ee1922e7219f8864a3f8c5c1150",
+    "evalmap_commit": "f1bafa175c06d0f1e7bc34ba3de99db3d5cf18f6",
+    "task_sha256": "12eb70cb12f9924f6a9c0098d1f6308ff712d131448ce66633e5a7eea4281589",
+    "evaluation_sha256": "4666b5ec3b9a25dd828afb6cff116560428baad2fa8456dc9f80eaadc3b6fe84"
+  },
+  "exact_question_count": 17,
+  "tests": {
+    "mission": "A4-2",
+    "command": "python -m pytest -q",
+    "exit_code": 0,
+    "summary": [
+      "109 passed, 24 warnings in 8.24s"
+    ]
+  },
+  "verification_scope": "109 tests 통과. 원문의 5패턴 예시와 각 3변형, 총15개 독립 입력을 다시 확인했다. 이메일·전화·ISO날짜·금액·URL 결과가 정규화 정책과 일치했다. www URL에 명시되지 않은 https 스킴은 자동으로 추정하지 않는다. 반어/장거리 문맥은 원문의 선택 도전 범위이고 해결했다고 주장하지 않는다.",
+  "all_requirements_certified": false,
+  "remaining": [],
+  "verification_scope_complete": true
+}
