@@ -27,6 +27,15 @@ SOURCES = {
         url="https://raw.githubusercontent.com/lovit/petitions_archive/"
             "03dc3f3d69e03a0a4885350c6991e328fc0a6b81/petitions_2017-11",
         sha256="368f9135ac713d319c49c8b87ee7a8d76294de87dd7b48a96b8abbe259cf0b7b"),
+    "petitions_2017-12": dict(
+        url="https://raw.githubusercontent.com/lovit/petitions_archive/"
+            "03dc3f3d69e03a0a4885350c6991e328fc0a6b81/petitions_2017-12",
+        sha256="a7b855226f06b0d43e499a19b85f3327519489e4e049b0e3f78a0e975b4ffbde"),
+    # 네이버 쇼핑 구매 리뷰 20만(별점 1,2,4,5). bab2min/corpus, README 'Public Domain'. 고객 리뷰 도메인 검증용.
+    "naver_shopping": dict(
+        url="https://raw.githubusercontent.com/bab2min/corpus/"
+            "62f3097b6c6974cecda5571f2cd2b64aa3b7f01e/sentiment/naver_shopping.txt",
+        sha256="dc4d1aca0a148671cbe80bcb81962eee297370acab42be93c1617ce9336479c0"),
     "nsmc_train": dict(
         url="https://raw.githubusercontent.com/e9t/nsmc/cc0670e872d4ac27bfe36c87456783004b39ef6c/ratings_train.txt",
         sha256="e03b7d14e9e41be8d464a28057cd25d7396c53e67aa7fd5f7e552c59b0ee2940"),
@@ -85,6 +94,17 @@ def load_nsmc(path):
             ident, doc, label = line.rstrip("\n").split("\t")
             if doc.strip():
                 rows.append((ident, doc, int(label)))
+    return rows
+
+
+def load_shopping(path):
+    """(id, 리뷰, label) — 별점 4·5 → 1(긍정), 1·2 → 0(부정). id 는 파일 줄 번호."""
+    rows = []
+    with open(path, encoding="utf-8") as f:
+        for i, line in enumerate(f):
+            star, doc = line.rstrip("\n").split("\t", 1)
+            if doc.strip():
+                rows.append((f"shop{i}", doc, 1 if int(star) >= 4 else 0))
     return rows
 
 

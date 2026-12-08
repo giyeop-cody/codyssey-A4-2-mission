@@ -32,6 +32,8 @@ def norm_date(raw: str):
     if len(nums) != 3:
         return None
     y, m, d = map(int, nums)
+    if re.fullmatch(r"\d{2}\.\s*\d{1,2}\.\s*\d{1,2}\s*일", raw.strip()):   # '17.11.15일' → 2017 (2자리 연도는 2000년대)
+        y += 2000
     if not 1900 <= y <= 2100:
         return None
     try:

@@ -70,8 +70,8 @@ def test_masked_contacts_do_not_extract_again():
 @pytest.mark.parametrize("text,gold", [
     ("음식은 맛있는데 가격이 비싸요", {"음식": 1, "가격": -1}),
     ("배송은 빠른데 상품이 파손되어 왔어요", {"품질": -1}),   # '빠른' 미등록 → 배송은 극성 없음(알려진 한계)
-    # 정답은 서비스(+)·음식(−)이지만 '친절했지만'(과거형+연결어미)이 사전에 걸리지 않아 서비스를 놓친다(알려진 한계).
-    ("직원들은 친절했지만 음식이 식어서 나왔어요", {"음식": -1}),
+    # 2026-12-08 2차: '했지만' 꼬리 추가 후 서비스(+)도 잡는다(이전에는 놓친 알려진 한계).
+    ("직원들은 친절했지만 음식이 식어서 나왔어요", {"서비스": 1, "음식": -1}),
 ])
 def test_aspect_examples(text, gold):
     pred = {r["aspect"]: r["라벨"] for r in AS.aspect_sentiment(text) if r["라벨"]}
@@ -87,8 +87,8 @@ def test_aspect_report_has_three_gold_sets():
 
 # ── 외부 평가 결과 JSON 의 불변량 ────────────────────────────────────
 def test_external_report_structure_and_claims():
-    h = REPORT["추출_holdout"]
-    assert h["문장수"] == 100 and h["세트"] == "holdout"
+    h = REPORT["추출_holdout2(최종 독립)"]
+    assert h["문장수"] == 100 and h["세트"] == "holdout2"
     assert h["전체"]["TP"] + h["전체"]["FN"] == sum(h["gold_출현수"].values())
     sizes = [r["학습데이터"] for r in REPORT["보너스2_규칙vsTFIDF"]["TF-IDF+LR"]]
     assert {10, 100, 1000} <= set(sizes)
@@ -108,7 +108,57 @@ def test_no_raw_contacts_committed():
         assert not phone.search(text), p
 
 
-@pytest.mark.skipif(not XD.available("petitions_2017-11"), reason="외부 캐시 없음: 구조 검사만 수행")
+@pytest.mark.skipif(not XD.available("petitions_2017-12"), reason="외부 캐시 없음: 구조 검사만 수행")
 def test_external_holdout_recomputes_identically():
     import external_eval as XE
-    assert XE.eval_external_extraction("holdout") == REPORT["추출_holdout"]
+    assert XE.eval_external_extraction("holdout2") == REPORT["추출_holdout2(최종 독립)"]
+    assert XE.eval_external_extraction("holdout") == REPORT["추출_holdout(1차, 수정에 사용 → 독립 아님)"]
+
+
+# ── 2026-12-08 2차: 한계 해결 회귀 ──────────────────────────────────
+@pytest.mark.parametrize("text,kind,gold", [
+    ("TEL : 02)123-4567 E-Mail", "phone", ["02-123-4567"]),      # holdout H016 형태
+    ("문의 (031)123-4567", "phone", ["031-123-4567"]),
+    ("(1)234-5678", "phone", []),
+    ("오늘17.11.15일 오후", "date", ["2017-11-15"]),              # holdout H064 형태
+    ("17.11.15 결과", "date", []),                               # '일' 없는 2자리 연도는 여전히 범위 밖
+    ("24-03-15", "date", []),
+    ("만원 버스 타고 출근", "money", []),
+    ("시급 만원을 줘도", "money", [10_000]),
+])
+def test_second_round_extraction_fixes(text, kind, gold):
+    assert EX.extract_by_type(text)[kind] == gold
+
+
+@pytest.mark.parametrize("text,masked_has,raw_gone", [
+    ("호원1동 119-247 제이 아트빌 101동301호 라고", "***", "101동301호"),
+    ("서울 중구 을지로3가 12-3", "서울 중구 ***", "12-3"),
+])
+def test_address_unit_and_ga_jibun(text, masked_has, raw_gone):
+    masked = MK.mask_pii(text)[0]
+    assert masked_has in masked and raw_gone not in masked
+
+
+@pytest.mark.parametrize("text", ["공군본부가 1989년 7월", "지하철 2호선 3동 출구", "원전 3호기"])
+def test_address_false_positives_rejected(text):
+    assert MK.mask_pii(text)[1] == []
+
+
+def test_past_tense_connective_tails():
+    import lexicon as LX
+    for w in ("친절했지만", "만족했지만", "불편했지만", "좋았는데", "실망입니다"):
+        assert LX.lookup(w) is not None, w
+
+
+def test_second_round_report_claims():
+    shop = REPORT["감성_쇼핑리뷰(고객 도메인)"]
+    assert shop["test_표본"] == 2000
+    own, best = shop["test"]["자체(205어휘)"], shop["test"]["자체+고객리뷰확장69+KNU"]
+    assert best["Accuracy"] > own["Accuracy"] and best["커버리지(비중립 예측)"] > own["커버리지(비중립 예측)"]
+    sizes = [r["학습데이터"] for r in REPORT["보너스2_규칙vsTFIDF_쇼핑"]["TF-IDF+LR"]]
+    assert {10, 100, 1000} <= set(sizes)
+    k = REPORT["감성_주석자_일치도"]
+    assert k["문장수"] == 120 and k["일치"] + len(k["불일치"]) == 120 and 0 < k["Cohen_kappa"] <= 1
+    assert REPORT["보너스1_마스킹_실데이터"]["PII_아닌데_가린_것"] == []
+    import lexicon_movie as LM
+    assert len(LM.MOVIE_DOMAIN) == 65 and len(LM.CUSTOMER_REVIEW) == 69
