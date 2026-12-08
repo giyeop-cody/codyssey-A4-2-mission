@@ -5,7 +5,10 @@ SETS:
 - dev  (2017-09, P001~P150): 트리거별 25 + 음성 후보 25. 첫 외부 평가 후 금액 규칙 개선에 사용 → 더 이상 독립 아님.
 - holdout (2017-11, H001~H100): 트리거별 16 + 음성 후보 20. 규칙 개선 **후** 새로 뽑아 주석, 이후 규칙 수정 금지.
 - holdout2 (2017-12, Q001~Q100): holdout 실패 2건(괄호 지역번호, '17.11.15일')과 '만원 버스'를 고친 **후** 새로 뽑아
-  주석. holdout 은 이 수정으로 독립성을 잃었으므로 최종 독립 평가는 holdout2 다.
+  주석. holdout 은 이 수정으로 독립성을 잃었다.
+- holdout3 (2018-01, R001~R100): holdout2 실패 4건(범위·어림 금액)을 고친 **후** 새로 뽑아 주석. 1회 평가(F1 0.919) 뒤 실패를 고쳐 독립 아님.
+- holdout4 (2018-02, S001~S100): holdout3 실패(한글 수사·아포스트로피 연도·범위 등)를 고친 **후** 새로 뽑아 주석. 최종 독립 평가.
+  이 결과를 본 뒤에는 규칙을 고치지 않는다(마지막 세트).
 gold 는 이 스크립트 출력만 보고(추출기 실행 전) annotations/ 에 사람이 작성했다.
 
     python scripts/sample_external_extraction.py [dev|holdout]   # 표본 목록 출력(JSON)
@@ -27,6 +30,8 @@ SETS = {
     "dev": dict(source="petitions_2017-09", per_trigger=25, negatives=25, prefix="P"),
     "holdout": dict(source="petitions_2017-11", per_trigger=16, negatives=20, prefix="H"),
     "holdout2": dict(source="petitions_2017-12", per_trigger=16, negatives=20, prefix="Q"),
+    "holdout3": dict(source="petitions_2018-01", per_trigger=16, negatives=20, prefix="R"),
+    "holdout4": dict(source="petitions_2018-02", per_trigger=16, negatives=20, prefix="S"),
 }
 MAX_LEN = 300
 TRIGGERS = {

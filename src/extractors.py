@@ -3,7 +3,9 @@
 게이트 G1(5패턴 P·R)과 G2(정규화 전→후 표)가 모두 이 모듈 하나를 본다.
 """
 # src 를 sys.path 에 넣고 평면 import 한다(A2-1·A1-1 과 같은 꼴: `sys.path.insert(0, ROOT/'src')`).
+import re
 import unicodedata
+from decimal import Decimal
 from normalizers import normalize  # noqa: E402
 from patterns import PATTERNS, PRIORITY  # noqa: E402
 
@@ -49,13 +51,63 @@ def _resolve(cands):
     return sorted(kept, key=lambda c: c["span"][0])
 
 
+_RANGE_LEAD = re.compile(r"(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*[~∼〜]\s*$")
+_SINGLE_UNIT = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(조|억|천만|백만|십만|만|천|백)?\s*여?\s*원")
+
+
+def _unitless_lead(first, last):
+    """뒤 금액에 단위가 없을 때 앞 수 읽기(holdout3 R079 에서 '4~5000원'→4원 오탐을 보고 3차에 고침).
+
+    - 자릿수가 같고 앞 수가 작으면 그대로: '5,500 ~6,500원' → 5500
+    - 뒤 금액이 m×10^k(끝 0 k개)이고 앞 수가 m 과 자릿수가 같으면 10^k 를 빌린다: '4~5000원' → 4000
+    - 그 밖('5 ~ 10,000원' 처럼 읽기가 모호한 경우)은 추측하지 않는다.
+    """
+    if first <= 0 or first != first.to_integral_value() or last != last.to_integral_value():
+        return None
+    f, l = int(first), int(last)
+    if f < l and len(str(f)) == len(str(l)):
+        return first
+    stripped = str(l).rstrip("0")
+    k = len(str(l)) - len(stripped)
+    if k and len(str(f)) == len(stripped) and f * 10 ** k < l:
+        return Decimal(f * 10 ** k)
+    return None
+
+
+def _expand_ranges(text, kept):
+    """범위 금액 '30~40만원', '6 ~ 7 억원': 앞 수는 단위가 생략된 금액이다 → 뒤 금액의 단위를 빌린다.
+
+    실제 청원 holdout2(Q067, Q077)에서 놓친 표기를 보고 2026-12-08 3차에 추가했다.
+    뒤 금액이 '숫자 + 단위 하나 + 원' 일 때만 적용한다('1억 2천만원' 같은 복합 단위는 추측하지 않음).
+    """
+    from normalizers import COMPOUND_UNIT, UNIT, _won
+    extra = []
+    for c in kept:
+        if c["type"] != "money" or c["value"] is None:
+            continue
+        m = _SINGLE_UNIT.fullmatch(c["raw"].strip())
+        lead = _RANGE_LEAD.search(text[:c["span"][0]])
+        if not (m and lead):
+            continue
+        first = Decimal(lead[1].replace(",", ""))
+        if m[2]:
+            value = first * (COMPOUND_UNIT | UNIT)[m[2]]
+        else:
+            value = _unitless_lead(first, Decimal(m[1].replace(",", "")))
+            if value is None:
+                continue
+        extra.append({"type": "money", "raw": lead[1], "span": (lead.start(1), lead.end(1)),
+                      "value": _won(value), "범위": "앞 수(단위 생략)"})
+    return sorted(kept + extra, key=lambda c: c["span"][0])
+
+
 def extract(text, keep_failed=False):
     """keep_failed=False(기본): 정규화 실패(value None)는 '추출 안 함'으로 처리.
 
     정책 근거: 정규화할 수 없는 문자열을 결과에 넣으면 하류(마스킹·집계)가
     '뽑았는데 못 쓰는 값'을 받는다. 실패는 G2 표에 따로 모아 공개한다.
     """
-    kept = _resolve(_candidates(text))
+    kept = _expand_ranges(text, _resolve(_candidates(text)))
     if keep_failed:
         return kept
     return [c for c in kept if c["value"] is not None]

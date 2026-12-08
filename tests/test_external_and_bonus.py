@@ -87,8 +87,8 @@ def test_aspect_report_has_three_gold_sets():
 
 # ── 외부 평가 결과 JSON 의 불변량 ────────────────────────────────────
 def test_external_report_structure_and_claims():
-    h = REPORT["추출_holdout2(최종 독립)"]
-    assert h["문장수"] == 100 and h["세트"] == "holdout2"
+    h = REPORT["추출_holdout4(최종 독립)"]
+    assert h["문장수"] == 100 and h["세트"] == "holdout4"
     assert h["전체"]["TP"] + h["전체"]["FN"] == sum(h["gold_출현수"].values())
     sizes = [r["학습데이터"] for r in REPORT["보너스2_규칙vsTFIDF"]["TF-IDF+LR"]]
     assert {10, 100, 1000} <= set(sizes)
@@ -108,11 +108,22 @@ def test_no_raw_contacts_committed():
         assert not phone.search(text), p
 
 
-@pytest.mark.skipif(not XD.available("petitions_2017-12"), reason="외부 캐시 없음: 구조 검사만 수행")
+@pytest.mark.skipif(not all(XD.available(f"petitions_{m}") for m in ("2017-11", "2017-12", "2018-01", "2018-02")),
+                    reason="외부 캐시 없음: 구조 검사만 수행")
 def test_external_holdout_recomputes_identically():
     import external_eval as XE
-    assert XE.eval_external_extraction("holdout2") == REPORT["추출_holdout2(최종 독립)"]
+    assert XE.eval_external_extraction("holdout4") == REPORT["추출_holdout4(최종 독립)"]
+    assert XE.eval_external_extraction("holdout3") == REPORT["추출_holdout3(3차 독립, 4차 수정에 사용 → 독립 아님)"]
+    assert XE.eval_external_extraction("holdout2") == REPORT["추출_holdout2(2차 독립, 3차 수정에 사용 → 독립 아님)"]
     assert XE.eval_external_extraction("holdout") == REPORT["추출_holdout(1차, 수정에 사용 → 독립 아님)"]
+
+
+def test_final_holdout_is_the_frozen_first_evaluation():
+    """holdout4 는 마지막 세트: 보고서 수치 = 주석 파일에 기록한 1회 평가(first_eval). 규칙을 바꾸면 이 테스트가 깨진다."""
+    first = json.loads((ROOT / "annotations" / "external_extraction_holdout4.json").read_text(encoding="utf-8"))["first_eval"]
+    assert REPORT["추출_holdout4(최종 독립)"]["전체"] == first["전체"]
+    h3 = json.loads((ROOT / "annotations" / "external_extraction_holdout3.json").read_text(encoding="utf-8"))
+    assert h3["first_eval"]["전체"]["F1"] == 0.9193 and "독립 아님" in h3["status"]
 
 
 # ── 2026-12-08 2차: 한계 해결 회귀 ──────────────────────────────────
@@ -159,6 +170,87 @@ def test_second_round_report_claims():
     assert {10, 100, 1000} <= set(sizes)
     k = REPORT["감성_주석자_일치도"]
     assert k["문장수"] == 120 and k["일치"] + len(k["불일치"]) == 120 and 0 < k["Cohen_kappa"] <= 1
-    assert REPORT["보너스1_마스킹_실데이터"]["PII_아닌데_가린_것"] == []
+    # holdout4 에서 처음 드러난 오탐 1건(S040: URL 안 15자리 ID 가 Luhn 통과 → 카드로 가림)은 마지막 세트라 고치지 않고 공개한다.
+    assert REPORT["보너스1_마스킹_실데이터"]["PII_아닌데_가린_것"] == [{"id": "S040", "잘못 가린 유형": ["card"]}]
     import lexicon_movie as LM
     assert len(LM.MOVIE_DOMAIN) == 65 and len(LM.CUSTOMER_REVIEW) == 69
+
+
+# ── 2026-12-08 3차: holdout2·holdout3 실패 수정 회귀, 불만 표지, 혼합 모델, 사람 주석 키트 ─────────
+@pytest.mark.parametrize("text,kind,gold", [
+    ("30~40만원", "money", [300000, 400000]),                       # holdout2 Q067
+    ("6 ~ 7 억원", "money", [600000000, 700000000]),                # holdout2 Q077
+    ("168억여원", "money", [16800000000]),                          # holdout2 Q075
+    ("월 4~5000원 기본 3~7000원", "money", [4000, 5000, 3000, 7000]),  # holdout3 R079(4원·3원 오탐 수정)
+    ("세대당 5,500 ~6,500원", "money", [5500, 6500]),               # holdout3 R079
+    ("가격 5 ~ 10,000원", "money", [10000]),                        # 모호한 범위는 추측하지 않음
+    ("2017~2018년 10,000원", "money", [10000]),                     # 연도 범위는 금액 아님
+    ("월30여만원, 식대제외", "money", [300000]),                       # holdout3 R072
+    ("천 원짜리 복권", "money", [1000]),                              # holdout3 R069
+    ("십만팔백십오원(₩100815원.", "money", [100815, 100815]),          # holdout3 R019
+    ("구천구백원", "money", [9900]),
+    ("사원 구원 일원 조원 만원 버스", "money", []),                    # 한글 수사 오탐 방지
+    ("(’17.11.15.)하기 전(’17.10.13.)부터", "date", ["2017-11-15", "2017-10-13"]),  # holdout3 R050
+    ("’98.3.1 사건", "date", ["1998-03-01"]),
+    ("저홈페이지(www.경제살리기.kr)에", "url", ["www.경제살리기.kr"]),   # holdout3 R017
+    ("www.naver.com에서 검색", "url", ["www.naver.com"]),
+])
+def test_third_round_extraction_fixes(text, kind, gold):
+    assert EX.extract_by_type(text)[kind] == gold
+
+
+def test_annoyance_cue_flips_to_negative_with_evidence():
+    import sentiment as ST
+    assert ST.score("배송 빠르네요 ㅡㅡ")["label"] == -1
+    assert "불만·반어 표지 'ㅡㅡ'" in ST.explain("배송 빠르네요 ㅡㅡ")
+    assert ST.score("배송 빠르네요 ㅡㅡ", ST.Cfg(annoyance_cue=False))["label"] == 1
+    assert ST.score("최고예요 ㅋㅋ")["label"] == 1          # 'ㅋㅋ'는 dev 에서 악화 → 불채택
+
+
+def test_annoyance_cue_was_chosen_on_dev():
+    r = REPORT["불만반어표지_dev채택"]
+    for dev in ("NSMC dev", "쇼핑 dev"):
+        assert r[dev]["표지 켬(채택)"]["Accuracy"] > r[dev]["표지 끔"]["Accuracy"]
+
+
+def test_hybrid_uses_rule_first_then_statistics():
+    from hybrid import HybridSentiment
+    m = HybridSentiment().fit(["정말 좋아요", "최고예요 만족", "별로예요 실망", "최악 환불"], [1, 1, 0, 0])
+    assert m.predict_one("정말 좋아요")["source"] == "규칙"
+    neutral = m.predict_one("택배 상자")
+    assert neutral["source"] == "통계" and neutral["label"] in (1, -1)
+    assert [p["source"] for p in m.predict(["정말 좋아요", "택배 상자"])] == ["규칙", "통계"]
+
+
+def test_hybrid_report_claims():
+    """혼합은 학습 100개에서 TF-IDF 단독보다 낫고, 학습 1000개 쇼핑에서는 TF-IDF 단독이 앞선다(그대로 공개)."""
+    for key in ("혼합_규칙+TFIDF_쇼핑", "혼합_규칙+TFIDF_NSMC"):
+        small = REPORT[key]["학습크기별"][0]
+        assert small["학습데이터"] == 100
+        assert small["혼합(규칙→TF-IDF)"]["Accuracy_평균"] > small["TF-IDF 단독"]["Accuracy_평균"] + 0.05
+    big = REPORT["혼합_규칙+TFIDF_쇼핑"]["학습크기별"][1]
+    assert big["TF-IDF 단독"]["Accuracy_평균"] > big["혼합(규칙→TF-IDF)"]["Accuracy_평균"]
+
+
+def test_human_annotation_kit_roundtrip(tmp_path):
+    """빈 시트 생성 → (1차 라벨, 2차 라벨)로 채움 → κ 가 보고서의 0.9713 을 재현."""
+    import csv
+    import importlib.util
+    import corpus_sentiment as CS
+    spec = importlib.util.spec_from_file_location("kit", ROOT / "scripts" / "human_annotation_kit.py")
+    kit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(kit)
+    blank = kit.make(tmp_path / "blank.csv")
+    assert blank.read_text(encoding="utf-8-sig") == (ROOT / "annotations" / "human_kit" / "sentiment_120_blank.csv").read_text(encoding="utf-8-sig")
+    first = {c["id"]: c["label"] for c in CS.CASES}
+    second = json.loads((ROOT / "annotations" / "sentiment_second_annotator.json").read_text(encoding="utf-8"))["라벨"]
+    for name, labels in (("a.csv", first), ("b.csv", second)):
+        rows = list(csv.reader(open(blank, encoding="utf-8-sig")))
+        with open(tmp_path / name, "w", encoding="utf-8-sig", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(rows[0])
+            for r in rows[1:]:
+                w.writerow([r[0], r[1], str(labels[r[0]]), ""])
+    out = kit.kappa(tmp_path / "a.csv", tmp_path / "b.csv")
+    assert out["사람A_vs_사람B"]["Cohen_kappa"] == REPORT["감성_주석자_일치도"]["Cohen_kappa"]
+    assert len(out["불일치(A≠B)"]) == 2

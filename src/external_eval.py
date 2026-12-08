@@ -27,7 +27,9 @@ from patterns import PRIORITY  # noqa: E402
 
 GOLD = {"dev": ROOT / "annotations" / "external_extraction_dev.json",
         "holdout": ROOT / "annotations" / "external_extraction_holdout.json",
-        "holdout2": ROOT / "annotations" / "external_extraction_holdout2.json"}
+        "holdout2": ROOT / "annotations" / "external_extraction_holdout2.json",
+        "holdout3": ROOT / "annotations" / "external_extraction_holdout3.json",
+        "holdout4": ROOT / "annotations" / "external_extraction_holdout4.json"}
 HASHED = ("email", "phone")
 
 
@@ -257,16 +259,80 @@ def eval_damping_on_real_dev():
     return out
 
 
+def eval_annoyance_cue():
+    """불만·반어 표지(ST.ANNOYANCE) 채택 근거. dev 로 결정했고, test 는 채택 후 참고로 on/off 를 함께 공개한다."""
+    nsmc_test = nsmc_test_sample()
+    nsmc_dev = random.Random(DEV_SEED).sample(XD.load_nsmc(XD.fetch("nsmc_train")), NSMC_TEST_N)
+    shop_test, shop_dev, _ = shopping_split()
+    out = {"규칙": "ㅡㅡ·-_-·;;·참나·어이없·헐 이 있으면 긍정/중립 라벨을 부정으로. 'ㅋㅋ'는 dev 에서 악화되어 불채택",
+           "절차": "dev(NSMC train 표본·쇼핑 dev)에서만 후보를 비교해 채택 → test 는 채택 후 1회"}
+    for name, rows, dom, lexname in (("NSMC dev", nsmc_dev, "movie", "자체+영화도메인65+KNU"),
+                                      ("쇼핑 dev", shop_dev, "customer", "자체+고객리뷰확장69+KNU"),
+                                      ("NSMC test", nsmc_test, "movie", "자체+영화도메인65+KNU"),
+                                      ("쇼핑 test", shop_test, "customer", "자체+고객리뷰확장69+KNU")):
+        lex = lexicon_variants(dom)[lexname]
+        golds = [g for _, _, g in rows]
+        res = {}
+        for cname, cfg in (("표지 끔", ST.Cfg(annoyance_cue=False)), ("표지 켬(채택)", ST.Cfg())):
+            m = _binary_metrics(golds, [ST.score(t, cfg, lexicon=lex)["label"] for _, t, _ in rows])
+            res[cname] = {k: m[k] for k in ("Accuracy", "macro_F1", "커버리지(비중립 예측)")}
+        res["표지가 있는 리뷰"] = sum(bool(ST.ANNOYANCE.search(t)) for _, t, _ in rows)
+        out[name] = {"사전": lexname} | res
+    return out
+
+
+def eval_hybrid(test_rows, train, domain, lexname, label, sizes=(100, 1000), repeats=5):
+    """규칙(판단 시) → 중립이면 TF-IDF. 같은 학습 표본(eval_rule_vs_tfidf 와 같은 시드)으로 TF-IDF 단독과 비교."""
+    from sklearn.metrics import accuracy_score, f1_score
+    from hybrid import HybridSentiment
+
+    test_ids = {i for i, _, _ in test_rows}
+    train = [r for r in train if r[0] not in test_ids]
+    X_test = [t for _, t, _ in test_rows]
+    y_test = [g for _, _, g in test_rows]
+    lex = lexicon_variants(domain)[lexname]
+    rule = [ST.score(t, lexicon=lex)["label"] for t in X_test]
+    decided = [i for i, p in enumerate(rule) if p != 0]
+    out = {"테스트": f"{label} test {len(X_test)}개", "사전": lexname,
+           "규칙_커버리지": round(len(decided) / len(X_test), 4),
+           "규칙_단독(중립→부정 강제)": {
+               "Accuracy": round(accuracy_score(y_test, [1 if p == 1 else 0 for p in rule]), 4),
+               "macro_F1": round(f1_score(y_test, [1 if p == 1 else 0 for p in rule], average="macro"), 4)},
+           "학습크기별": []}
+    m = lambda v: round(sum(v) / len(v), 4)
+    for n in sizes:
+        rows = {"TF-IDF 단독": ([], []), "혼합(규칙→TF-IDF)": ([], [])}
+        stat_part = []
+        for rep in range(repeats):
+            rng = random.Random(SEED + n * 31 + rep)
+            sub = rng.sample(train, n)
+            if len({g for _, _, g in sub}) < 2:
+                sub = rng.sample(train, n)
+            model = HybridSentiment(lexicon=lex).fit([t for _, t, _ in sub], [g for _, _, g in sub])
+            tf = model.clf.predict(model.vec.transform(X_test))
+            hy = [1 if r["label"] == 1 else 0 for r in model.predict(X_test)]
+            for key, pred in (("TF-IDF 단독", tf), ("혼합(규칙→TF-IDF)", hy)):
+                rows[key][0].append(accuracy_score(y_test, pred))
+                rows[key][1].append(f1_score(y_test, pred, average="macro"))
+            rest = [i for i in range(len(X_test)) if rule[i] == 0]
+            stat_part.append(accuracy_score([y_test[i] for i in rest], [hy[i] for i in rest]) if rest else None)
+        out["학습크기별"].append({"학습데이터": n, "반복": repeats} | {
+            key: {"Accuracy_평균": m(a), "macro_F1_평균": m(f)} for key, (a, f) in rows.items()} | {
+            "혼합_중 통계가 맡은 리뷰 정확도": m([x for x in stat_part if x is not None])})
+    out["규칙이_판단한_리뷰_정확도"] = round(sum((1 if y_test[i] else -1) == rule[i] for i in decided) / len(decided), 4)
+    return out
+
+
 # ── 4. 보너스 1: 실제 청원 문장에서 마스킹 누출 검사 ─────────────────────
 def eval_external_masking():
-    """dev+holdout+holdout2 350문장: (1) 마스킹 후에도 gold 연락처(해시)가 다시 추출되는가(누출),
+    """dev+holdout+holdout2+holdout3+holdout4 550문장: (1) 마스킹 후에도 gold 연락처(해시)가 다시 추출되는가(누출),
     (2) 사람이 센 상세 주소를 몇 개 가렸는가, (3) 주소·주민번호·카드가 없는 문장에서 잘못 가린 것."""
     from sample_external_extraction import load_sample
     from masking import mask_pii
     addr = json.loads((ROOT / "annotations" / "external_masking_address.json").read_text(encoding="utf-8"))["주소수"]
     leaks, contacts, addr_hit, addr_gold, false_masks, misses = 0, 0, 0, 0, [], []
     n_sent = 0
-    for name in ("dev", "holdout", "holdout2"):
+    for name in ("dev", "holdout", "holdout2", "holdout3", "holdout4"):
         gold = json.loads(GOLD[name].read_text(encoding="utf-8"))
         n_sent += len(gold["items"])
         sample = load_sample(name)
@@ -329,8 +395,15 @@ def run_all_external():
         "보너스2_규칙vsTFIDF_쇼핑": eval_rule_vs_tfidf(shop_test, train=shopping_split()[2], domain="customer",
                                                    label="네이버 쇼핑 리뷰"),
         "감쇠d_실데이터_dev": eval_damping_on_real_dev(),
+        "불만반어표지_dev채택": eval_annoyance_cue(),
+        "혼합_규칙+TFIDF_쇼핑": eval_hybrid(shop_test, shopping_split()[2], "customer", "자체+고객리뷰확장69+KNU",
+                                       "네이버 쇼핑 리뷰"),
+        "혼합_규칙+TFIDF_NSMC": eval_hybrid(test_rows, XD.load_nsmc(XD.fetch("nsmc_train")), "movie",
+                                        "자체+영화도메인65+KNU", "NSMC"),
         "감성_주석자_일치도": eval_second_annotator(),
-        "추출_holdout2(최종 독립)": eval_external_extraction("holdout2"),
+        "추출_holdout4(최종 독립)": eval_external_extraction("holdout4"),
+        "추출_holdout3(3차 독립, 4차 수정에 사용 → 독립 아님)": eval_external_extraction("holdout3"),
+        "추출_holdout2(2차 독립, 3차 수정에 사용 → 독립 아님)": eval_external_extraction("holdout2"),
         "추출_holdout(1차, 수정에 사용 → 독립 아님)": eval_external_extraction("holdout"),
         "추출_dev(개선 후, 독립 아님)": eval_external_extraction("dev"),
         "감성_NSMC": nsmc,

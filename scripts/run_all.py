@@ -64,7 +64,8 @@ def external_rows():
     if not path.exists():
         return ""
     x = json.loads(path.read_text(encoding="utf-8"))
-    h, n = x["추출_holdout2(최종 독립)"], x["감성_NSMC"]["test"]
+    h, n = x["추출_holdout4(최종 독립)"], x["감성_NSMC"]["test"]
+    hy = {k: x[f"혼합_규칙+TFIDF_{k}"]["학습크기별"][0] for k in ("NSMC", "쇼핑")}
     sh = x["감성_쇼핑리뷰(고객 도메인)"]["test"]
     b2, m = x["보너스2_규칙vsTFIDF"], x["보너스1_마스킹_실데이터"]
     own, best = n["자체(205어휘)"], n["자체+영화도메인65+KNU"]
@@ -72,10 +73,11 @@ def external_rows():
     tf = {r["학습데이터"]: r["Accuracy_평균"] for r in b2["TF-IDF+LR"]}
     asp = x["보너스3_Aspect_사전변형"]["자체+영화도메인65+KNU"]["movie_holdout"]
     return ("\n"
-            f"| **외부** 추출(청원 holdout2 {h['문장수']}문장, 최종 독립) | P/R/F1 {h['전체']['P']}/{h['전체']['R']}/{h['전체']['F1']} · FN {h['전체']['FN']}건(실패로 공개) |\n"
+            f"| **외부** 추출(청원 holdout4 {h['문장수']}문장, 최종 독립) | P/R/F1 {h['전체']['P']}/{h['전체']['R']}/{h['전체']['F1']} · FP {h['전체']['FP']}·FN {h['전체']['FN']}건(실패로 공개) |\n"
             f"| **외부** 감성(쇼핑 리뷰 2000, 고객 도메인) | 자체 사전 Accuracy {sown['Accuracy']}(커버리지 {sown['커버리지(비중립 예측)']}, 판단한 것 {sown['결정한_것의_Accuracy']}) → +고객리뷰확장69+KNU {sbest['Accuracy']}(커버리지 {sbest['커버리지(비중립 예측)']}) |\n"
             f"| **외부** 감성(NSMC 영화 리뷰 2000) | 자체 사전 Accuracy {own['Accuracy']}(커버리지 {own['커버리지(비중립 예측)']}, 판단한 것 {own['결정한_것의_Accuracy']}) → +영화도메인65+KNU {best['Accuracy']}(커버리지 {best['커버리지(비중립 예측)']}) |\n"
             f"| **외부** 규칙 vs TF-IDF(보너스 2, NSMC) | 규칙(학습 0) {b2['규칙(학습 0개, 중립→부정 강제 이진)']['자체+영화도메인65+KNU']['Accuracy']} vs TF-IDF 10/100/1000/10000개 {tf[10]}/{tf[100]}/{tf[1000]}/{tf[10000]} |\n"
+            f"| **외부** 혼합 규칙→TF-IDF(학습 100) | NSMC {hy['NSMC']['혼합(규칙→TF-IDF)']['Accuracy_평균']}(TF-IDF 단독 {hy['NSMC']['TF-IDF 단독']['Accuracy_평균']}) · 쇼핑 {hy['쇼핑']['혼합(규칙→TF-IDF)']['Accuracy_평균']}(단독 {hy['쇼핑']['TF-IDF 단독']['Accuracy_평균']}) |\n"
             f"| **외부** 마스킹(보너스 1, 청원 {m['문장수']}문장) | 연락처 누출 {m['마스킹_후_다시_추출된_연락처(누출)']}/{m['gold_연락처(이메일+전화)']} · 주소 재현율 {m['주소']['재현율']} |\n"
             f"| **외부** Aspect(보너스 3, NSMC holdout 40) | 속성 F1 {asp['속성탐지']['F1']} · 속성+극성 쌍 F1 {asp['속성+극성_쌍']['F1']} |")
 

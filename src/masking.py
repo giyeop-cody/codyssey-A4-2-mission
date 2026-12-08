@@ -89,7 +89,10 @@ def _mask_address(m):
 
 # ── 통합 ─────────────────────────────────────────────────────────────
 def _mask_phone(raw: str, value: str) -> str:
-    head, mid, tail = value.split("-")
+    parts = value.split("-")
+    if len(parts) == 2:   # 8자리 전국대표번호 '1588-2588'(holdout3 R062 에서 예외로 중단되던 것을 3차에 수정)
+        return f"{parts[0]}-****"
+    head, mid, tail = parts
     return f"{head}-{'*' * len(mid)}-{tail}"
 
 

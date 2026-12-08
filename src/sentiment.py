@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, asdict
 
 from lexicon import (CLAUSE_SPLIT, CONN_ENDINGS, CONNECTORS, DIMINISHERS,
@@ -26,6 +27,13 @@ class Cfg:
     clause_split: bool = True    # 절/연결어미 경계로 부정 범위 제한
     parity_no_damp: bool = False  # 비교군: 감쇠 없는 홀짝 반전(과대 긍정을 낳는다)
     neutral: float = 0.5         # 중립 임계값 — 스윕 대상
+    annoyance_cue: bool = True   # 불만·반어 표지(ㅡㅡ, -_-, ;;, 참나, 어이없, 헐) → 긍정/중립을 부정으로(외부 dev 로 채택)
+
+
+# 불만·반어 표지(2026-12-08 3차). NSMC dev 2000·쇼핑 dev 2000 에서만 골랐다:
+#   'ㅡㅡ'류 정답 +27/+14, '참나/어이없/헐' +2/+6 → 채택. 'ㅋㅋ'는 -21/-15 로 악화 → 불채택.
+#   '퍽이나'·'잘도'는 dev 에 0건이라 근거가 없어 넣지 않았다. 사전 단어가 아니라 문장 단위 신호다.
+ANNOYANCE = re.compile(r"ㅡ\s*ㅡ|ㅡ\.ㅡ|-_-|-\.-|;;+|참나|어이\s*없|어이가\s*없|헐+")
 
 
 def split_clauses(text: str, use_conn: bool = True):
@@ -121,6 +129,12 @@ def score(text: str, cfg: Cfg | None = None, lexicon=None):
             })
 
     label = 1 if total > cfg.neutral else (-1 if total < -cfg.neutral else 0)
+    cue = ANNOYANCE.search(text) if cfg.annoyance_cue else None
+    if cue and label >= 0:
+        label = -1
+        evidence.append({"clause": None, "token": cue.group(0), "stem": None, "사전가중치": None,
+                         "출처": "불만·반어 표지", "매칭": "문장 표지 → 부정", "강조어": None,
+                         "강조배수": None, "부정수": 0, "부정배수": None, "기여": 0.0})
     positive = sum(e["기여"] for e in evidence if e["기여"] > 0)
     negative = sum(e["기여"] for e in evidence if e["기여"] < 0)
     mixed = positive > cfg.neutral and negative < -cfg.neutral
@@ -136,6 +150,8 @@ def explain(text: str, cfg: Cfg | None = None) -> str:
     r = score(text, cfg)
     if not r["evidence"]:
         return f"점수 {r['score']:+.2f} → 라벨 {r['label']} (사전 매칭 0건 — 커버리지 밖)"
-    ev = " + ".join(f"{e['token']}({e['사전가중치']:+g}×{e['강조배수']}×{e['부정배수']:+g})"
-                    for e in r["evidence"])
-    return f"{ev} = {r['score']:+.2f} → 라벨 {r['label']}"
+    lex = [e for e in r["evidence"] if e["사전가중치"] is not None]
+    cue = [e["token"] for e in r["evidence"] if e["사전가중치"] is None]
+    ev = " + ".join(f"{e['token']}({e['사전가중치']:+g}×{e['강조배수']}×{e['부정배수']:+g})" for e in lex) or "사전 매칭 0건"
+    tail = f" [불만·반어 표지 '{cue[0]}' → 부정]" if cue else ""
+    return f"{ev} = {r['score']:+.2f} → 라벨 {r['label']}{tail}"
