@@ -37,7 +37,7 @@
 | money | 0원 | 0 | 0 | 정규화 성공 | True |
 | money | 1.5만원 | 15000 | 15000 | 정규화 성공 | True |
 | money | -100원 | -100 | -100 | 정규화 성공 | True |
-| money | 1,00원 | None | None | 정규화 거부(무효 값) | True |
+| money | 1,00원 | None | None | 패턴 미매칭(정책상 미추출) | True |
 | url | HTTPS://www.example.com/path?q=1 | https://www.example.com/path?q=1 | https://www.example.com/path?q=1 | 정규화 성공 | True |
 | url | https://example.com:8443/path?q=1 | https://example.com:8443/path?q=1 | https://example.com:8443/path?q=1 | 정규화 성공 | True |
 

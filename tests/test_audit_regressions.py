@@ -85,3 +85,25 @@ def test_shared_coordinated_negation_remains_neutral():
     r=ST.score('나쁘지도 좋지도 않아요')
     assert r['label']==0 and r['score']==0
     assert [e['부정수'] for e in r['evidence']]==[1,1]
+
+
+# 2026-12-08: 과제 원문 예시('…co.kr입니다', '예정, $100, 10,000원')를 그대로 넣어 관측한 실제 오류.
+@pytest.mark.parametrize('text,kind,gold', [
+    ('이메일은 test.user@sub.domain.co.kr입니다', 'email', ['test.user@sub.domain.co.kr']),
+    ('user@domain.co.kr로 보내주세요', 'email', ['user@domain.co.kr']),
+    ('a@b.co.kr에서 확인', 'email', ['a@b.co.kr']),
+    ('메일 user@도메인.한국', 'email', ['user@도메인.한국']),
+    ('문의 홍길동@example.com', 'email', ['홍길동@example.com']),
+    ('https://example.com/a입니다', 'url', ['https://example.com/a']),
+    ('https://www.example.com입니다.', 'url', ['https://www.example.com']),
+    ('www.example.com/path에서 확인', 'url', ['www.example.com/path']),
+    ('HTTPS://EXAMPLE.COM:8443/Path?q=A로 접속', 'url', ['https://example.com:8443/Path?q=A']),
+    ('https://shop.co.kr/item?price=3만원', 'url', ['https://shop.co.kr/item?price=3만원']),
+    ('https://ko.wikipedia.org/wiki/고양이', 'url', ['https://ko.wikipedia.org/wiki/고양이']),
+    ('총액 1억 2천만원 예정, $100, 10,000원', 'money', [120000000, 130000, 10000]),
+    ('3,000원,5,000원', 'money', [3000, 5000]),
+    ('$1,000.50', 'money', [1300650]),
+    ('1,0000원', 'money', []),
+])
+def test_attached_particles_and_sentence_commas(text, kind, gold):
+    assert EX.extract_by_type(text)[kind] == gold

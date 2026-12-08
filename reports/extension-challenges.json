@@ -168,5 +168,17 @@
     ],
     "got": [],
     "passed": false
+  },
+  {
+    "id": "L16",
+    "pattern": "email",
+    "text": "메일 user@도메인.한국으로",
+    "gold": [
+      "user@도메인.한국"
+    ],
+    "got": [
+      "user@도메인.한국으로"
+    ],
+    "passed": false
   }
 ]
