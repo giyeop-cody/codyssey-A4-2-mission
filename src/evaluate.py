@@ -7,6 +7,9 @@
 """
 from __future__ import annotations
 
+import json
+import pathlib
+
 import re
 from collections import Counter
 
@@ -303,9 +306,14 @@ def rule_vs_statistical(train_sizes=(0.3, 0.5, 0.7, 1.0), folds=5, repeats=4):
 # ── 6. 보너스 1: 개인정보 마스킹 ───────────────────────────────────────
 MASK_CASES = [
     "주민번호 900101-1234567 로 본인확인했습니다.",
-    "카드 1234-5678-9012-3456 결제 취소 부탁드립니다.",
+    "주민번호 9001011234568 (체크섬 일치 예시)",
+    "날짜가 아닌 991332-1234567 은 주민번호로 보지 않습니다.",
+    "카드 4111-1111-1111-1111 결제 취소 부탁드립니다.",
+    "카드처럼 보이는 1234-5678-9012-3456 은 Luhn 불일치라 가리지 않습니다.",
     "연락처 010-1234-5678 로 문자 주세요.",
     "이메일 hong.gildong@gmail.com 으로 보내주세요.",
+    "주소: 서울시 마포구 연남로 3길 41 302호(연남동)로 보내 주세요.",
+    "경기도 의정부시 호원동 456-5 로 반품합니다.",
     "고객 정보: 김철수, 900101-1234567, 010-1234-5678, kim99@naver.co.kr",
 ]
 
@@ -315,37 +323,32 @@ def eval_masking():
     for t in MASK_CASES:
         masked, hits = mask_pii(t)
         rows.append({"원문": t, "마스킹": masked,
-                     "탐지": [{"type": h["type"], "raw": h["raw"], "masked": h["masked"]} for h in hits]})
+                     "탐지": [{"type": h["type"], "raw": h["raw"], "masked": h["masked"], "검증": h.get("검증")}
+                              for h in hits]})
     return {"표": rows, "케이스수": len(rows),
-            "주의": "주민번호·카드번호 패턴은 형식만 본다(실제 유효성 검증 아님). 마스킹은 되돌릴 수 없다."}
+            "검증 규칙": "주민번호=생년월일 날짜 유효성(체크섬은 보고만), 카드=Luhn, 주소=시군구+도로명/지번 구조",
+            "주의": "마스킹은 되돌릴 수 없다. 실제 청원 250문장 누출 검사는 reports/external.json."}
 
 
-# ── 7. 보너스 3: Aspect 기반 (절 단위 분리, 예시) ─────────────────────
-ASPECTS = {
-    "배송": ["배송", "택배", "발송"], "가격": ["가격", "비용", "금액"], "음식": ["음식", "맛", "메뉴"],
-    "서비스": ["서비스", "직원", "응대", "상담"], "품질": ["품질", "제품", "내구"], "앱": ["앱", "어플"],
-}
+# ── 7. 보너스 3: Aspect 기반 (src/aspect.py) ───────────────────────
+from aspect import aspect_sentiment, evaluate as _aspect_eval  # noqa: E402
 
-
-def aspect_sentiment(text, cfg=None):
-    """절을 속성 키워드로 붙여 절 단위 극성을 낸다(예시·정량 평가 없음)."""
-    cfg = cfg or ST.Cfg()
-    out = []
-    for clause in ST.split_clauses(text, True):
-        joined = " ".join(clause)
-        hit = next((a for a, kws in ASPECTS.items() if any(k in joined for k in kws)), None)
-        if hit is None:
-            continue
-        s = ST.score(joined, cfg)
-        out.append({"aspect": hit, "절": joined, "점수": s["score"], "라벨": s["label"]})
-    return out
+ASPECT_GOLD = pathlib.Path(__file__).resolve().parents[1] / "annotations" / "aspect_gold.json"
 
 
 def eval_aspect():
-    samples = ["음식은 맛있는데 가격이 비싸요", "배송은 빨랐는데 포장이 엉망이에요",
-               "앱은 편한데 오류가 잦아요"]
-    return {"예시": [{"text": t, "결과": aspect_sentiment(t)} for t in samples],
-            "주의": "속성 키워드 사전 6종·표본 3문장. 정량 평가 없음(예시만)."}
+    """예시 + 정답 120문장(직접 40 · NSMC 개발 40 · NSMC holdout 40) 평가. 자체 사전만(오프라인).
+    영화 도메인/KNU 결합 변형은 외부 데이터가 필요해 scripts/evaluate_external.py 가 따로 낸다."""
+    gold = json.loads(ASPECT_GOLD.read_text(encoding="utf-8"))
+    samples = ["음식은 맛있는데 가격이 비싸요", "배송은 빠른데 상품이 파손되어 왔어요",
+               "직원들은 친절했지만 음식이 식어서 나왔어요"]
+    out = {"예시": [{"text": t, "결과": aspect_sentiment(t)} for t in samples], "평가(자체 사전)": {}}
+    for key in ("customer", "movie", "movie_holdout"):
+        r = _aspect_eval(gold[key]["items"])
+        out["평가(자체 사전)"][key] = {k: r[k] for k in r if k != "불일치"} | {"출처": gold[key]["출처"],
+                                                                          "불일치_예시": r["불일치"][:8]}
+    out["주의"] = gold["설명"]
+    return out
 
 
 # ── 8. 실패 사례 5건 이상 유형 분류(추출) ──────────────────────────────

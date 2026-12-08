@@ -54,7 +54,27 @@ def results_block(ex, norm, sen, cov, variants, failures, rv):
             f"| 감성 3-class | {sen['전체_n']}건 · Accuracy {sen['3class_정확도']} · macro-F1 {sen['macro_F1_3class']} |\n"
             f"| 사전 | 서로 다른 어휘 항목 {st['어휘항목_수']}개(core {st['출처별']['core']['stems']} / domain {st['출처별']['domain']['stems']}) · 고유 표면형 {st['표면형_고유수']}개 |\n"
             f"| 커버리지 | 무매칭 {cov['무매칭문장']}/{cov['전체문장']}문장({cov['무매칭비율']}) — 크기만으로 성능을 보증하지 않음 |\n"
-            f"| 통계 비교(선택·탐색적) | TF-IDF+LR 최고 CV Accuracy {max(r['통계_CV_acc'] for r in rv['표'])}; 규칙의 자체 코퍼스 Accuracy와 일반화 우열 비교 금지 |")
+            f"| 통계 비교(자체 데이터·탐색적) | TF-IDF+LR 최고 CV Accuracy {max(r['통계_CV_acc'] for r in rv['표'])}; 규칙의 자체 코퍼스 Accuracy와 일반화 우열 비교 금지 |"
+            + external_rows())
+
+
+def external_rows():
+    """scripts/evaluate_external.py 가 만든 reports/external.json(네트워크 필요) 요약. 없으면 행을 만들지 않는다."""
+    path = REP / "external.json"
+    if not path.exists():
+        return ""
+    x = json.loads(path.read_text(encoding="utf-8"))
+    h, n = x["추출_holdout"], x["감성_NSMC"]["test"]
+    b2, m = x["보너스2_규칙vsTFIDF"], x["보너스1_마스킹_실데이터"]
+    own, best = n["자체(205어휘)"], n["자체+영화도메인66+KNU"]
+    tf = {r["학습데이터"]: r["Accuracy_평균"] for r in b2["TF-IDF+LR"]}
+    asp = x["보너스3_Aspect_사전변형"]["자체+영화도메인66+KNU"]["movie_holdout"]
+    return ("\n"
+            f"| **외부** 추출(청원 holdout {h['문장수']}문장) | P/R/F1 {h['전체']['P']}/{h['전체']['R']}/{h['전체']['F1']} · FN {h['전체']['FN']}건(실패로 공개) |\n"
+            f"| **외부** 감성(NSMC 실제 리뷰 2000) | 자체 사전 Accuracy {own['Accuracy']}(커버리지 {own['커버리지(비중립 예측)']}, 판단한 것 {own['결정한_것의_Accuracy']}) → +영화도메인66+KNU {best['Accuracy']}(커버리지 {best['커버리지(비중립 예측)']}) |\n"
+            f"| **외부** 규칙 vs TF-IDF(보너스 2) | 규칙(학습 0) {b2['규칙(학습 0개, 중립→부정 강제 이진)']['자체+영화도메인66+KNU']['Accuracy']} vs TF-IDF 10/100/1000/10000개 {tf[10]}/{tf[100]}/{tf[1000]}/{tf[10000]} |\n"
+            f"| **외부** 마스킹(보너스 1, 청원 250문장) | 연락처 누출 {m['마스킹_후_다시_추출된_연락처(누출)']}/{m['gold_연락처(이메일+전화)']} · 주소 재현율 {m['주소']['재현율']} |\n"
+            f"| **외부** Aspect(보너스 3, NSMC holdout 40) | 속성 F1 {asp['속성탐지']['F1']} · 속성+극성 쌍 F1 {asp['속성+극성_쌍']['F1']} |")
 
 
 def main():
@@ -173,7 +193,7 @@ def main():
         "- learning_curve의 학습 부분집합은 shuffle=True/고정 시드로 섞어, 클래스 순서의 접두부 편향을 피한다.\n"
         "- 코퍼스는 직접 작성한 문장이지 수집한 실제 고객 문의/리뷰가 아니다. 독립 holdout/2인 주석을 확보하지 않았다.\n"
         "- 표준편차는 fold별 변동이지 95% 신뢰구간이 아니다. 동일 CV에서 후보를 탐색하면 선택 편향도 생긴다.\n"
-        "- 원문의 보너스 10/100/1000개 실험은 수행하지 않았으므로 보너스 전체 완료가 아니다. 필수 완료와 구분한다.\n",
+        "- 원문의 보너스 10/100/1000개 실험은 실제 NSMC 데이터로 06_external.md 에서 수행했다(이 표는 자체 데이터의 탐색적 비교로 남긴다).\n",
         encoding="utf-8")
     (REP / "analysis.md").write_text(
         "# A4-2 분석 요약(자동 생성)\n\n" + results_block(ex,norm,sen,cov,variants,failures,rv)

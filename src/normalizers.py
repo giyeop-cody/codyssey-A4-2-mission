@@ -11,12 +11,12 @@ from urllib.parse import urlsplit, urlunsplit
 
 FX = {"USD": 1300, "EUR": 1400, "JPY": 9}  # 고정 환율; 실시간 시세가 아니다.
 SYMBOL = {"$": "USD", "€": "EUR", "¥": "JPY"}
-UNIT = {"억": 100_000_000, "만": 10_000, "천": 1_000, "백": 100, "십": 10, "원": 1}
+UNIT = {"조": 1_000_000_000_000, "억": 100_000_000, "만": 10_000, "천": 1_000, "백": 100, "십": 10, "원": 1}
 COMPOUND_UNIT = {"천만": 10_000_000, "백만": 1_000_000, "십만": 100_000}
 URL_TRAILING = ".,;:!?)]}'\""
 _DIGITS = re.compile(r"\D")
 _NUMBER = re.compile(r"(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?")
-_KR_PART = re.compile(r"(\d[\d,]*(?:\.\d+)?)([억천백십만]*)")
+_KR_PART = re.compile(r"(\d[\d,]*(?:\.\d+)?)([조억천백십만]*)")
 _HOST = re.compile(r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}")
 
 
@@ -56,7 +56,7 @@ def _won(value: Decimal) -> int:
 def norm_money(raw: str):
     """0/부호/소수와 독립 단위 그룹을 처리한다. 잘못된 쉼표/단위는 None.
 
-    지원: 1억 2천만원, 1만2천원, 1.5만원, -100원, $100.50.
+    지원: 1억 2천만원, 1조 4286억원, 1만2천원, 1.5만원, 천만원, -100원, $100.50.
     '1억2천3백만원'처럼 앞선 단위가 마지막 '만'에 종속되는 축약은 추측하지
     않고 거부한다(단위 배수가 다시 커지면 거부). 단일 한글 수사+단위는 지원하고 복합 한글 수사는 추측하지 않는다.
     """
@@ -64,6 +64,9 @@ def norm_money(raw: str):
     korean = re.fullmatch(r"([일이삼사오육칠팔구])(억|천|백|십|만)원", raw)
     if korean:
         return ("일이삼사오육칠팔구".index(korean[1]) + 1) * UNIT[korean[2]]
+    bare = re.fullmatch(r"(천만|백만|십만|만|천|백)원", raw)   # '천만원', '시급 만원': 수 없이 단위만 = 1×단위
+    if bare:
+        return (COMPOUND_UNIT | UNIT)[bare[1]]
     if not raw:
         return None
     if raw[0] in SYMBOL:
