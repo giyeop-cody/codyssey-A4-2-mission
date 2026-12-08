@@ -11,12 +11,12 @@ from urllib.parse import urlsplit, urlunsplit
 
 FX = {"USD": 1300, "EUR": 1400, "JPY": 9}  # 고정 환율; 실시간 시세가 아니다.
 SYMBOL = {"$": "USD", "€": "EUR", "¥": "JPY"}
-UNIT = {"억": 100_000_000, "만": 10_000, "천": 1_000, "백": 100, "십": 10, "원": 1}
+UNIT = {"조": 1_000_000_000_000, "억": 100_000_000, "만": 10_000, "천": 1_000, "백": 100, "십": 10, "원": 1}
 COMPOUND_UNIT = {"천만": 10_000_000, "백만": 1_000_000, "십만": 100_000}
 URL_TRAILING = ".,;:!?)]}'\""
 _DIGITS = re.compile(r"\D")
 _NUMBER = re.compile(r"(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?")
-_KR_PART = re.compile(r"(\d[\d,]*(?:\.\d+)?)([억천백십만]*)")
+_KR_PART = re.compile(r"(\d[\d,]*(?:\.\d+)?)([조억천백십만]*)")
 _HOST = re.compile(r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}")
 
 
@@ -32,6 +32,10 @@ def norm_date(raw: str):
     if len(nums) != 3:
         return None
     y, m, d = map(int, nums)
+    if re.fullmatch(r"\d{2}\.\s*\d{1,2}\.\s*\d{1,2}\s*일", raw.strip()):   # '17.11.15일' → 2017 (2자리 연도는 2000년대)
+        y += 2000
+    elif re.fullmatch(r"[’‘'`]\d{2}\.\s*\d{1,2}\.\s*\d{1,2}", raw.strip()):   # '’17.11.15' → 2017, '’98.3.1' → 1998
+        y += 2000 if y <= 50 else 1900
     if not 1900 <= y <= 2100:
         return None
     try:
@@ -53,17 +57,48 @@ def _won(value: Decimal) -> int:
     return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
+def _hangul_number(text: str):
+    """'십만팔백십오' → 100815. 큰 단위(조·억·만)는 내림차순, 각 그룹 안은 천>백>십>일 순서만 받는다."""
+    digit = {c: i for i, c in enumerate("일이삼사오육칠팔구", 1)}
+    total, group, big_prev, small_prev, pending = 0, 0, None, None, None
+    for ch in text:
+        if ch in digit:
+            if pending is not None:
+                return None
+            pending = digit[ch]
+        elif ch in "십백천":
+            mult = {"십": 10, "백": 100, "천": 1000}[ch]
+            if small_prev is not None and mult >= small_prev:
+                return None
+            group += (pending or 1) * mult
+            small_prev, pending = mult, None
+        else:  # 조·억·만
+            mult = {"만": 10**4, "억": 10**8, "조": 10**12}[ch]
+            if big_prev is not None and mult >= big_prev:
+                return None
+            total += ((group + (pending or 0)) or 1) * mult
+            group, big_prev, small_prev, pending = 0, mult, None, None
+    return total + group + (pending or 0)
+
+
 def norm_money(raw: str):
     """0/부호/소수와 독립 단위 그룹을 처리한다. 잘못된 쉼표/단위는 None.
 
-    지원: 1억 2천만원, 1만2천원, 1.5만원, -100원, $100.50.
+    지원: 1억 2천만원, 1조 4286억원, 1만2천원, 1.5만원, 천만원, -100원, $100.50.
     '1억2천3백만원'처럼 앞선 단위가 마지막 '만'에 종속되는 축약은 추측하지
     않고 거부한다(단위 배수가 다시 커지면 거부). 단일 한글 수사+단위는 지원하고 복합 한글 수사는 추측하지 않는다.
     """
     raw = re.sub(r"\s+", "", raw)
+    raw = re.sub(r"(?<=[조억천백십만])여(?=원$)", "", raw)   # 어림 금액 '168억여원' → 168억원
+    raw = re.sub(r"(?<=\d)여(?=[조억천백십만])", "", raw)   # '30여만원' → 30만원
+    if re.fullmatch(r"[일이삼사오육칠팔구십백천만억조]{3,}원", raw):
+        return _hangul_number(raw[:-1])
     korean = re.fullmatch(r"([일이삼사오육칠팔구])(억|천|백|십|만)원", raw)
     if korean:
         return ("일이삼사오육칠팔구".index(korean[1]) + 1) * UNIT[korean[2]]
+    bare = re.fullmatch(r"(천만|백만|십만|만|천|백)원", raw)   # '천만원', '시급 만원': 수 없이 단위만 = 1×단위
+    if bare:
+        return (COMPOUND_UNIT | UNIT)[bare[1]]
     if not raw:
         return None
     if raw[0] in SYMBOL:

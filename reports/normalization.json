@@ -269,7 +269,7 @@
       "raw": "1,00원",
       "value": null,
       "expected": null,
-      "why": "정규화 거부(무효 값)",
+      "why": "패턴 미매칭(정책상 미추출)",
       "ok": true
     },
     {

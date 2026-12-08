@@ -1,0 +1,1117 @@
+{
+ "set": "holdout",
+ "source": "petitions_2017-11 (lovit/petitions_archive@03dc3f3)",
+ "sampler": "scripts/sample_external_extraction.py holdout",
+ "seed": 20261208,
+ "annotator": "1인(Claude, 2026-12-08). 추출기를 이 문장들에 실행하기 전에 작성",
+ "status": "개선 이후 새로 표본·주석해 1회 평가(F1 0.9878, FN 2). 2026-12-08 2차: 이 FN 2건(괄호 지역번호, '17.11.15일')을 보고 규칙을 고쳤으므로 더 이상 독립 아님 → 최종 독립 평가는 holdout2",
+ "policy": {
+  "email": "완전한 주소만. 일부가 별표로 가려진 주소·말줄임으로 잘린 주소·'+@' 같은 기호는 제외. 소문자 정규화. 값은 sha256 해시로 저장",
+  "phone": "국내 번호(휴대·지역·070, 팩스 포함) 전체 자리. 마스킹 번호·사건/문서번호 제외. 하이픈 정규화. 값은 해시로 저장",
+  "date": "연·월·일이 모두 있는 날짜만(ISO). 연월·월일만, URL/문서번호 안의 숫자는 제외. 2자리 연도(17.11.15)도 사람이 연도로 읽을 수 있으면 gold 에 포함(시스템 범위 밖이면 FN 으로 남김)",
+  "money": "'원' 또는 통화 기호가 붙은 금액만 원 단위 정수. '120억'(원 없음)·'3조'(원 없음)·'1-2천'은 제외. '천만원'·'조' 단위·'6만원대'는 포함. '달러' 단어 금액은 통화 '기호'가 아니므로 제외(괄호 안 원화 환산값은 포함)",
+  "url": "http(s):// 또는 www. 로 시작하는 것만. 감싸는 괄호·문장부호 제외, 경로·쿼리·프래그먼트(#) 보존, 스킴/호스트 소문자. 'chosun.com' 처럼 스킴·www 없는 도메인은 범위 밖"
+ },
+ "items": [
+  {
+   "id": "H001",
+   "trigger": "email",
+   "petition": 18140,
+   "sentence": 11,
+   "text_sha256": "d944d02121103c8d",
+   "gold": {
+    "phone": [
+     "sha256:fe47b2695030f535"
+    ],
+    "email": [
+     "sha256:8d1df082e61ef915"
+    ]
+   }
+  },
+  {
+   "id": "H002",
+   "trigger": "email",
+   "petition": 1259,
+   "sentence": 6,
+   "text_sha256": "fa24c8d74501e885",
+   "gold": {
+    "phone": [
+     "sha256:d3b54e40cafe83b0"
+    ],
+    "email": [
+     "sha256:6e794ac3fe117496"
+    ]
+   }
+  },
+  {
+   "id": "H003",
+   "trigger": "email",
+   "petition": 23898,
+   "sentence": 5,
+   "text_sha256": "2bc1ba254bc10c82",
+   "gold": {
+    "email": [
+     "sha256:06e81fc8ec5e85c6"
+    ]
+   }
+  },
+  {
+   "id": "H004",
+   "trigger": "email",
+   "petition": 42,
+   "sentence": 33,
+   "text_sha256": "3d3ccc63eb27a0f2",
+   "gold": {
+    "date": [
+     "2017-10-30"
+    ],
+    "phone": [
+     "sha256:b55b5e7d467594f2"
+    ],
+    "email": [
+     "sha256:e9a8af64b9d66939"
+    ]
+   }
+  },
+  {
+   "id": "H005",
+   "trigger": "email",
+   "petition": 19202,
+   "sentence": 29,
+   "text_sha256": "defaf26b89f6e289",
+   "gold": {
+    "phone": [
+     "sha256:7868588e3cea34be"
+    ],
+    "email": [
+     "sha256:0f97b589af5656bb"
+    ]
+   }
+  },
+  {
+   "id": "H006",
+   "trigger": "email",
+   "petition": 28888,
+   "sentence": 1,
+   "text_sha256": "eb3cc96b288a83fb",
+   "gold": {
+    "email": [
+     "sha256:b0ee867cfaa4ef84"
+    ],
+    "date": [
+     "2016-02-14"
+    ]
+   }
+  },
+  {
+   "id": "H007",
+   "trigger": "email",
+   "petition": 6719,
+   "sentence": 0,
+   "text_sha256": "0720d2487ad5c8b0",
+   "gold": {}
+  },
+  {
+   "id": "H008",
+   "trigger": "email",
+   "petition": 5916,
+   "sentence": 28,
+   "text_sha256": "a38fd8090395e4f5",
+   "gold": {
+    "email": [
+     "sha256:3217ab3e343cf0aa"
+    ],
+    "url": [
+     "www.naver.com",
+     "http://mn.kbs.co.kr/mobile/news/view.do?ncd=3521469"
+    ]
+   }
+  },
+  {
+   "id": "H009",
+   "trigger": "email",
+   "petition": 953,
+   "sentence": 5,
+   "text_sha256": "a8ca792b574cdc9b",
+   "gold": {}
+  },
+  {
+   "id": "H010",
+   "trigger": "email",
+   "petition": 21265,
+   "sentence": 1,
+   "text_sha256": "692ee94c50a93022",
+   "gold": {
+    "phone": [
+     "sha256:cbc9fedc47c9b97c"
+    ],
+    "email": [
+     "sha256:cf5c01258d788d0e"
+    ]
+   }
+  },
+  {
+   "id": "H011",
+   "trigger": "email",
+   "petition": 17468,
+   "sentence": 5,
+   "text_sha256": "77d6534579b3623b",
+   "gold": {
+    "email": [
+     "sha256:2824fe71dcda2c13"
+    ]
+   }
+  },
+  {
+   "id": "H012",
+   "trigger": "email",
+   "petition": 1657,
+   "sentence": 137,
+   "text_sha256": "c3fb8fd4766ffb29",
+   "gold": {}
+  },
+  {
+   "id": "H013",
+   "trigger": "email",
+   "petition": 20890,
+   "sentence": 10,
+   "text_sha256": "7d7c7b4d23c9272b",
+   "gold": {
+    "email": [
+     "sha256:1364e218e047424e"
+    ]
+   }
+  },
+  {
+   "id": "H014",
+   "trigger": "email",
+   "petition": 18921,
+   "sentence": 16,
+   "text_sha256": "643f9c6efc5b4df4",
+   "gold": {
+    "email": [
+     "sha256:26846f6b8796c86b"
+    ]
+   }
+  },
+  {
+   "id": "H015",
+   "trigger": "email",
+   "petition": 27435,
+   "sentence": 4,
+   "text_sha256": "cc95d2b5735b1c86",
+   "gold": {
+    "phone": [
+     "sha256:b62f98c3f401e103"
+    ],
+    "email": [
+     "sha256:0fc0f6175d3e3910"
+    ]
+   }
+  },
+  {
+   "id": "H016",
+   "trigger": "email",
+   "petition": 24057,
+   "sentence": 26,
+   "text_sha256": "e2da48dc1238f321",
+   "gold": {
+    "phone": [
+     "sha256:4435207d4e5e86e2"
+    ],
+    "email": [
+     "sha256:08b5de07e75a78b6"
+    ]
+   }
+  },
+  {
+   "id": "H017",
+   "trigger": "url",
+   "petition": 28177,
+   "sentence": 44,
+   "text_sha256": "42879d84ea3e19e4",
+   "gold": {
+    "url": [
+     "http://biz.khan.co.kr/khan_art_view.html?artid=201604051523201"
+    ]
+   }
+  },
+  {
+   "id": "H018",
+   "trigger": "url",
+   "petition": 28669,
+   "sentence": 14,
+   "text_sha256": "bc1b4ac5439dc0a1",
+   "gold": {
+    "url": [
+     "http://naver.me/5p49W9h8"
+    ]
+   }
+  },
+  {
+   "id": "H019",
+   "trigger": "url",
+   "petition": 27311,
+   "sentence": 1,
+   "text_sha256": "0fa2117b1a5bd0f4",
+   "gold": {
+    "url": [
+     "https://m.cafe.naver.com/ArticleRead.nhn?clubid=10094499&articleid=37300619&page="
+    ]
+   }
+  },
+  {
+   "id": "H020",
+   "trigger": "url",
+   "petition": 17087,
+   "sentence": 1,
+   "text_sha256": "3675bc329e0f6615",
+   "gold": {
+    "url": [
+     "https://youtu.be/6g5cseyt7EQ"
+    ]
+   }
+  },
+  {
+   "id": "H021",
+   "trigger": "url",
+   "petition": 25359,
+   "sentence": 2,
+   "text_sha256": "2259dfb232a252f4",
+   "gold": {
+    "url": [
+     "https://www.youtube.com/watch?v=f84aIgY0K40&feature=youtu.be",
+     "https://www.youtube.com/watch?v=gVkrC5TzauM",
+     "http://www.ajunews.com/view/20170329004729652"
+    ]
+   }
+  },
+  {
+   "id": "H022",
+   "trigger": "url",
+   "petition": 21640,
+   "sentence": 6,
+   "text_sha256": "067df57e2f9802ab",
+   "gold": {
+    "url": [
+     "http://news.naver.com/main/read.nhn?mode=LSD&mid=sec&sid1=102&oid=008&aid=0003967429"
+    ]
+   }
+  },
+  {
+   "id": "H023",
+   "trigger": "url",
+   "petition": 26275,
+   "sentence": 3,
+   "text_sha256": "937b1cb8d5d0597a",
+   "gold": {
+    "url": [
+     "http://www.cpbc.co.kr/CMS/news/view_body.php?cid=699674&path=201710"
+    ]
+   }
+  },
+  {
+   "id": "H024",
+   "trigger": "url",
+   "petition": 27836,
+   "sentence": 21,
+   "text_sha256": "d22335574935a2c5",
+   "gold": {
+    "url": [
+     "http://www.docdocdoc.co.kr/news/articleView.html?idxno=120345"
+    ]
+   }
+  },
+  {
+   "id": "H025",
+   "trigger": "url",
+   "petition": 20712,
+   "sentence": 3,
+   "text_sha256": "3c0559a0e84b8bb3",
+   "gold": {
+    "url": [
+     "http://www.ytn.co.kr/_ln/0101_201711191857409452"
+    ]
+   }
+  },
+  {
+   "id": "H026",
+   "trigger": "url",
+   "petition": 20085,
+   "sentence": 2,
+   "text_sha256": "0e6895e0549c0226",
+   "gold": {
+    "url": [
+     "https://www1.president.go.kr/petitions/45425?navigation=petitions"
+    ]
+   }
+  },
+  {
+   "id": "H027",
+   "trigger": "url",
+   "petition": 957,
+   "sentence": 6,
+   "text_sha256": "b07595b19a6d793f",
+   "gold": {
+    "url": [
+     "http://bbs3.agora.media.daum.net/gaia/do/petition/read?bbsId=P001&articleId=193558"
+    ]
+   }
+  },
+  {
+   "id": "H028",
+   "trigger": "url",
+   "petition": 777,
+   "sentence": 4,
+   "text_sha256": "d84bff25ad519462",
+   "gold": {
+    "url": [
+     "https://youtu.be/azQj4ktgA0k",
+     "https://youtu.be/xRiKM-b7TpI"
+    ]
+   }
+  },
+  {
+   "id": "H029",
+   "trigger": "url",
+   "petition": 23966,
+   "sentence": 9,
+   "text_sha256": "a96e6294967ffcc9",
+   "gold": {
+    "url": [
+     "http://blog.daum.net/ansantour/12381005"
+    ]
+   }
+  },
+  {
+   "id": "H030",
+   "trigger": "url",
+   "petition": 6918,
+   "sentence": 0,
+   "text_sha256": "b13829664245e0b7",
+   "gold": {
+    "url": [
+     "https://www1.president.go.kr/petitions/31254"
+    ]
+   }
+  },
+  {
+   "id": "H031",
+   "trigger": "url",
+   "petition": 22545,
+   "sentence": 6,
+   "text_sha256": "43e38130b0d7b246",
+   "gold": {
+    "url": [
+     "http://news.chosun.com/site/data/html_dir/2017/11/22/2017112202124.html"
+    ]
+   }
+  },
+  {
+   "id": "H032",
+   "trigger": "url",
+   "petition": 1523,
+   "sentence": 6,
+   "text_sha256": "d4241ca998ccb2c7",
+   "gold": {
+    "url": [
+     "http://v.media.daum.net/v/20171107024730752"
+    ]
+   }
+  },
+  {
+   "id": "H033",
+   "trigger": "phone",
+   "petition": 19631,
+   "sentence": 7,
+   "text_sha256": "b6295c9d0afac10f",
+   "gold": {
+    "url": [
+     "http://v.media.daum.net/v/20171115193233695"
+    ]
+   }
+  },
+  {
+   "id": "H034",
+   "trigger": "phone",
+   "petition": 1287,
+   "sentence": 11,
+   "text_sha256": "e6fa22d7431dfd66",
+   "gold": {
+    "url": [
+     "http://news.sbs.co.kr/news/endPage.do?news_id=N1004460341&plink=ORI&cooper=NAVER"
+    ]
+   }
+  },
+  {
+   "id": "H035",
+   "trigger": "phone",
+   "petition": 957,
+   "sentence": 31,
+   "text_sha256": "b5ac5c481122cbdf",
+   "gold": {
+    "url": [
+     "http://www.dt.co.kr/contents.html?article_no=2017053102101176029002"
+    ]
+   }
+  },
+  {
+   "id": "H036",
+   "trigger": "phone",
+   "petition": 22687,
+   "sentence": 23,
+   "text_sha256": "337ded1f023dffb4",
+   "gold": {
+    "url": [
+     "http://blog.naver.com/tinylittle19/220351686864"
+    ]
+   }
+  },
+  {
+   "id": "H037",
+   "trigger": "phone",
+   "petition": 19385,
+   "sentence": 5,
+   "text_sha256": "acd85f1e5d9bdc19",
+   "gold": {
+    "url": [
+     "http://v.media.daum.net/v/20171116172553736?rcmd=rn"
+    ]
+   }
+  },
+  {
+   "id": "H038",
+   "trigger": "phone",
+   "petition": 28890,
+   "sentence": 52,
+   "text_sha256": "79fba78e11aebcfa",
+   "gold": {
+    "url": [
+     "http://blog.daum.net/jbg1219/8756345"
+    ]
+   }
+  },
+  {
+   "id": "H039",
+   "trigger": "phone",
+   "petition": 5519,
+   "sentence": 1,
+   "text_sha256": "d704d4a15146195f",
+   "gold": {
+    "url": [
+     "http://v.media.daum.net/v/20171110060506358"
+    ]
+   }
+  },
+  {
+   "id": "H040",
+   "trigger": "phone",
+   "petition": 722,
+   "sentence": 1,
+   "text_sha256": "73b4683cb3f6d556",
+   "gold": {
+    "url": [
+     "http://m.news.naver.com/read.nhn?oid=421&aid=0003028868&sid1=102&backUrl=%2Fhome.nhn&light=off"
+    ]
+   }
+  },
+  {
+   "id": "H041",
+   "trigger": "phone",
+   "petition": 11940,
+   "sentence": 71,
+   "text_sha256": "69b3a0d4ee57adad",
+   "gold": {
+    "phone": [
+     "sha256:21f875550015501b"
+    ],
+    "email": [
+     "sha256:06156f836305fed8"
+    ]
+   }
+  },
+  {
+   "id": "H042",
+   "trigger": "phone",
+   "petition": 254,
+   "sentence": 36,
+   "text_sha256": "75f1bd92c48ef184",
+   "gold": {
+    "phone": [
+     "sha256:a9ca104bd0e544cb"
+    ]
+   }
+  },
+  {
+   "id": "H043",
+   "trigger": "phone",
+   "petition": 11856,
+   "sentence": 219,
+   "text_sha256": "1066077eeb39247d",
+   "gold": {
+    "phone": [
+     "sha256:157f7e9e66860711"
+    ]
+   }
+  },
+  {
+   "id": "H044",
+   "trigger": "phone",
+   "petition": 19779,
+   "sentence": 14,
+   "text_sha256": "6bc41c55f5224264",
+   "gold": {}
+  },
+  {
+   "id": "H045",
+   "trigger": "phone",
+   "petition": 17376,
+   "sentence": 1,
+   "text_sha256": "79dfd3743ed9f64f",
+   "gold": {
+    "date": [
+     "2017-08-22"
+    ]
+   }
+  },
+  {
+   "id": "H046",
+   "trigger": "phone",
+   "petition": 5481,
+   "sentence": 11,
+   "text_sha256": "31eece40aa4a7168",
+   "gold": {
+    "phone": [
+     "sha256:846ac169108a949d"
+    ]
+   }
+  },
+  {
+   "id": "H047",
+   "trigger": "phone",
+   "petition": 16243,
+   "sentence": 42,
+   "text_sha256": "4a651a42a255cde9",
+   "gold": {
+    "phone": [
+     "sha256:3e34dfce6a765565"
+    ]
+   }
+  },
+  {
+   "id": "H048",
+   "trigger": "phone",
+   "petition": 1206,
+   "sentence": 12,
+   "text_sha256": "b650037dccf9c79e",
+   "gold": {
+    "phone": [
+     "sha256:9159ee4f2d5b7f2f"
+    ]
+   }
+  },
+  {
+   "id": "H049",
+   "trigger": "date",
+   "petition": 6566,
+   "sentence": 3,
+   "text_sha256": "5683e6137ac53e9a",
+   "gold": {}
+  },
+  {
+   "id": "H050",
+   "trigger": "date",
+   "petition": 210,
+   "sentence": 59,
+   "text_sha256": "ec92a456aa497f9f",
+   "gold": {
+    "date": [
+     "1950-09-15"
+    ]
+   }
+  },
+  {
+   "id": "H051",
+   "trigger": "date",
+   "petition": 20368,
+   "sentence": 101,
+   "text_sha256": "e1ae9c6ccf6ac2c0",
+   "gold": {
+    "date": [
+     "2005-10-01"
+    ]
+   }
+  },
+  {
+   "id": "H052",
+   "trigger": "date",
+   "petition": 17747,
+   "sentence": 16,
+   "text_sha256": "ed4a262798c0f3a6",
+   "gold": {}
+  },
+  {
+   "id": "H053",
+   "trigger": "date",
+   "petition": 17571,
+   "sentence": 10,
+   "text_sha256": "80e085a2aa7d2fd2",
+   "gold": {
+    "date": [
+     "1924-11-06",
+     "1943-03-30"
+    ]
+   }
+  },
+  {
+   "id": "H054",
+   "trigger": "date",
+   "petition": 91,
+   "sentence": 1,
+   "text_sha256": "74a34fe9539fbef0",
+   "gold": {}
+  },
+  {
+   "id": "H055",
+   "trigger": "date",
+   "petition": 17961,
+   "sentence": 34,
+   "text_sha256": "5ae240976585e9e9",
+   "gold": {
+    "phone": [
+     "sha256:5ae240976585e9e9"
+    ]
+   }
+  },
+  {
+   "id": "H056",
+   "trigger": "date",
+   "petition": 26742,
+   "sentence": 142,
+   "text_sha256": "df7cc11054b69a66",
+   "gold": {}
+  },
+  {
+   "id": "H057",
+   "trigger": "date",
+   "petition": 18400,
+   "sentence": 138,
+   "text_sha256": "e7eaaeff79aabcc8",
+   "gold": {
+    "date": [
+     "2017-06-26"
+    ]
+   }
+  },
+  {
+   "id": "H058",
+   "trigger": "date",
+   "petition": 20368,
+   "sentence": 92,
+   "text_sha256": "808c8fe8baf9f05d",
+   "gold": {
+    "date": [
+     "2005-10-01",
+     "1995-10-01"
+    ]
+   }
+  },
+  {
+   "id": "H059",
+   "trigger": "date",
+   "petition": 18639,
+   "sentence": 3,
+   "text_sha256": "a3b79a1bf08c4a30",
+   "gold": {
+    "date": [
+     "2017-03-13"
+    ]
+   }
+  },
+  {
+   "id": "H060",
+   "trigger": "date",
+   "petition": 18368,
+   "sentence": 95,
+   "text_sha256": "8b78e54b4bb4203e",
+   "gold": {
+    "date": [
+     "2003-09-29"
+    ]
+   }
+  },
+  {
+   "id": "H061",
+   "trigger": "date",
+   "petition": 21569,
+   "sentence": 5,
+   "text_sha256": "284146d3afb8ef74",
+   "gold": {
+    "date": [
+     "2017-10-12"
+    ]
+   }
+  },
+  {
+   "id": "H062",
+   "trigger": "date",
+   "petition": 5256,
+   "sentence": 14,
+   "text_sha256": "b9cbba82abedea97",
+   "gold": {}
+  },
+  {
+   "id": "H063",
+   "trigger": "date",
+   "petition": 19743,
+   "sentence": 5,
+   "text_sha256": "20242083983fdee1",
+   "gold": {
+    "phone": [
+     "sha256:c3b2a56ec9938e66",
+     "sha256:d04dfb0bbde8955c"
+    ]
+   }
+  },
+  {
+   "id": "H064",
+   "trigger": "date",
+   "petition": 18275,
+   "sentence": 1,
+   "text_sha256": "13c9a42a7d0718b1",
+   "gold": {
+    "date": [
+     "2017-11-15"
+    ]
+   }
+  },
+  {
+   "id": "H065",
+   "trigger": "money",
+   "petition": 28677,
+   "sentence": 11,
+   "text_sha256": "102080be0986d540",
+   "gold": {
+    "money": [
+     1350000
+    ]
+   }
+  },
+  {
+   "id": "H066",
+   "trigger": "money",
+   "petition": 28523,
+   "sentence": 5,
+   "text_sha256": "fe7ad78dc167db0a",
+   "gold": {}
+  },
+  {
+   "id": "H067",
+   "trigger": "money",
+   "petition": 767,
+   "sentence": 20,
+   "text_sha256": "52f56ce367c04a14",
+   "gold": {
+    "money": [
+     788000000000
+    ]
+   }
+  },
+  {
+   "id": "H068",
+   "trigger": "money",
+   "petition": 26554,
+   "sentence": 21,
+   "text_sha256": "cd30326e17d0a15c",
+   "gold": {}
+  },
+  {
+   "id": "H069",
+   "trigger": "money",
+   "petition": 144,
+   "sentence": 17,
+   "text_sha256": "82b2638b48252e72",
+   "gold": {}
+  },
+  {
+   "id": "H070",
+   "trigger": "money",
+   "petition": 28449,
+   "sentence": 16,
+   "text_sha256": "159064ef6f2cc169",
+   "gold": {
+    "money": [
+     100000
+    ]
+   }
+  },
+  {
+   "id": "H071",
+   "trigger": "money",
+   "petition": 19623,
+   "sentence": 8,
+   "text_sha256": "b0d13fb5fcd10bdd",
+   "gold": {}
+  },
+  {
+   "id": "H072",
+   "trigger": "money",
+   "petition": 17961,
+   "sentence": 7,
+   "text_sha256": "b1eb8ab99c963c3d",
+   "gold": {
+    "money": [
+     60000000
+    ]
+   }
+  },
+  {
+   "id": "H073",
+   "trigger": "money",
+   "petition": 17064,
+   "sentence": 1,
+   "text_sha256": "c5d9e03ec9544042",
+   "gold": {
+    "money": [
+     4000000
+    ]
+   }
+  },
+  {
+   "id": "H074",
+   "trigger": "money",
+   "petition": 1071,
+   "sentence": 9,
+   "text_sha256": "0bc99fe00e865ae2",
+   "gold": {
+    "money": [
+     2500000000
+    ]
+   }
+  },
+  {
+   "id": "H075",
+   "trigger": "money",
+   "petition": 28388,
+   "sentence": 7,
+   "text_sha256": "ffddf82d121a6d07",
+   "gold": {
+    "money": [
+     1000000
+    ]
+   }
+  },
+  {
+   "id": "H076",
+   "trigger": "money",
+   "petition": 6260,
+   "sentence": 1,
+   "text_sha256": "135355fba427b9b3",
+   "gold": {}
+  },
+  {
+   "id": "H077",
+   "trigger": "money",
+   "petition": 28892,
+   "sentence": 1,
+   "text_sha256": "e12af2f176dbaecb",
+   "gold": {}
+  },
+  {
+   "id": "H078",
+   "trigger": "money",
+   "petition": 21361,
+   "sentence": 132,
+   "text_sha256": "f7d33f39bc99abca",
+   "gold": {
+    "money": [
+     1000000
+    ]
+   }
+  },
+  {
+   "id": "H079",
+   "trigger": "money",
+   "petition": 18485,
+   "sentence": 4,
+   "text_sha256": "e4d3a68584c44e74",
+   "gold": {
+    "money": [
+     100000
+    ]
+   }
+  },
+  {
+   "id": "H080",
+   "trigger": "money",
+   "petition": 2968,
+   "sentence": 1,
+   "text_sha256": "f7bb35b473104347",
+   "gold": {
+    "money": [
+     2000
+    ]
+   }
+  },
+  {
+   "id": "H081",
+   "trigger": "digits_only",
+   "petition": 19537,
+   "sentence": 10,
+   "text_sha256": "04cd6b10e7ba099a",
+   "gold": {}
+  },
+  {
+   "id": "H082",
+   "trigger": "digits_only",
+   "petition": 21878,
+   "sentence": 1,
+   "text_sha256": "7d67e0cf24b2b95d",
+   "gold": {}
+  },
+  {
+   "id": "H083",
+   "trigger": "digits_only",
+   "petition": 27696,
+   "sentence": 2,
+   "text_sha256": "eff4577ac66b5fe4",
+   "gold": {}
+  },
+  {
+   "id": "H084",
+   "trigger": "digits_only",
+   "petition": 26354,
+   "sentence": 15,
+   "text_sha256": "8411687d5ec62cb1",
+   "gold": {}
+  },
+  {
+   "id": "H085",
+   "trigger": "digits_only",
+   "petition": 8468,
+   "sentence": 1,
+   "text_sha256": "8c58352cc4607af2",
+   "gold": {}
+  },
+  {
+   "id": "H086",
+   "trigger": "digits_only",
+   "petition": 5089,
+   "sentence": 11,
+   "text_sha256": "531f3284ec49dcf9",
+   "gold": {}
+  },
+  {
+   "id": "H087",
+   "trigger": "digits_only",
+   "petition": 21997,
+   "sentence": 36,
+   "text_sha256": "b20a186d5755ca08",
+   "gold": {}
+  },
+  {
+   "id": "H088",
+   "trigger": "digits_only",
+   "petition": 20713,
+   "sentence": 5,
+   "text_sha256": "1dd668b3ef55e26c",
+   "gold": {}
+  },
+  {
+   "id": "H089",
+   "trigger": "digits_only",
+   "petition": 18269,
+   "sentence": 1,
+   "text_sha256": "defc45e380f333d9",
+   "gold": {}
+  },
+  {
+   "id": "H090",
+   "trigger": "digits_only",
+   "petition": 18662,
+   "sentence": 1,
+   "text_sha256": "d55a6581866eca57",
+   "gold": {}
+  },
+  {
+   "id": "H091",
+   "trigger": "digits_only",
+   "petition": 2630,
+   "sentence": 23,
+   "text_sha256": "fe8bb3875dce0da7",
+   "gold": {}
+  },
+  {
+   "id": "H092",
+   "trigger": "digits_only",
+   "petition": 19377,
+   "sentence": 4,
+   "text_sha256": "72b7bc63102dbe08",
+   "gold": {}
+  },
+  {
+   "id": "H093",
+   "trigger": "digits_only",
+   "petition": 20268,
+   "sentence": 23,
+   "text_sha256": "ba4b8084f2b5d971",
+   "gold": {}
+  },
+  {
+   "id": "H094",
+   "trigger": "digits_only",
+   "petition": 25481,
+   "sentence": 4,
+   "text_sha256": "c0092fc134590714",
+   "gold": {}
+  },
+  {
+   "id": "H095",
+   "trigger": "digits_only",
+   "petition": 22193,
+   "sentence": 6,
+   "text_sha256": "311b5681f2d1bee5",
+   "gold": {}
+  },
+  {
+   "id": "H096",
+   "trigger": "digits_only",
+   "petition": 20947,
+   "sentence": 4,
+   "text_sha256": "9348b1d93728fc72",
+   "gold": {}
+  },
+  {
+   "id": "H097",
+   "trigger": "digits_only",
+   "petition": 26317,
+   "sentence": 0,
+   "text_sha256": "b4a96ad2776020f4",
+   "gold": {}
+  },
+  {
+   "id": "H098",
+   "trigger": "digits_only",
+   "petition": 20240,
+   "sentence": 3,
+   "text_sha256": "b2530cacd89e7c7e",
+   "gold": {}
+  },
+  {
+   "id": "H099",
+   "trigger": "digits_only",
+   "petition": 26446,
+   "sentence": 1,
+   "text_sha256": "5f1bcb5ab219eee2",
+   "gold": {}
+  },
+  {
+   "id": "H100",
+   "trigger": "digits_only",
+   "petition": 28315,
+   "sentence": 2,
+   "text_sha256": "f1edd4f95c5e0cae",
+   "gold": {}
+  }
+ ]
+}

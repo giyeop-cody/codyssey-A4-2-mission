@@ -1,0 +1,1119 @@
+{
+ "set": "holdout3",
+ "source": "petitions_2018-01 (lovit/petitions_archive@03dc3f3)",
+ "sampler": "scripts/sample_external_extraction.py holdout3",
+ "seed": 20261208,
+ "annotator": "1인(Claude, 2026-12-08). 범위·어림 금액 수정 후, 추출기를 이 문장들에 실행하기 전에 작성",
+ "status": "3차 최종 독립 holdout으로 1회 평가(first_eval, F1 0.9193). 그 뒤 (1) R076 주석 누락 정정, (2) first_eval 오류를 보고 규칙을 고쳤으므로 더 이상 독립 아님 → 최종 독립 평가는 holdout4",
+ "policy": {
+  "email": "완전한 주소만. 일부가 별표로 가려진 주소·말줄임으로 잘린 주소·'+@' 같은 기호는 제외. 소문자 정규화. 값은 sha256 해시로 저장",
+  "phone": "국내 번호(휴대·지역·070, 팩스 포함) 전체 자리. 마스킹 번호·사건/문서번호 제외. 하이픈 정규화. 값은 해시로 저장 (holdout3 명시) 1588·1577 같은 8자리 전국대표번호 포함, 지역번호 없는 7자리 번호 제외",
+  "date": "연·월·일이 모두 있는 날짜만(ISO). 연월·월일만, URL/문서번호 안의 숫자는 제외. 2자리 연도(17.11.15)도 사람이 연도로 읽을 수 있으면 gold 에 포함(시스템 범위 밖이면 FN 으로 남김) (holdout3 명시) ’17.11.15. 처럼 아포스트로피가 붙은 2자리 연도도 포함",
+  "money": "'원' 또는 통화 기호가 붙은 금액만 원 단위 정수. '120억'(원 없음)·'3조'(원 없음)·'1-2천'은 제외. '천만원'·'조' 단위·'6만원대'는 포함. '달러' 단어 금액은 통화 '기호'가 아니므로 제외(괄호 안 원화 환산값은 포함) (holdout2 추가) 범위 '30~40만원'·'6 ~ 7 억원'은 사람이 읽는 대로 두 금액(단위를 양쪽에 적용), '168억여원'처럼 '여'가 낀 어림 금액도 포함.",
+  "url": "http(s):// 또는 www. 로 시작하는 것만. 감싸는 괄호·문장부호 제외, 경로·쿼리·프래그먼트(#) 보존, 스킴/호스트 소문자. 'chosun.com' 처럼 스킴·www 없는 도메인은 범위 밖"
+ },
+ "items": [
+  {
+   "id": "R001",
+   "trigger": "email",
+   "petition": 29134,
+   "sentence": 7,
+   "text_sha256": "4b0f44d8b410d75a",
+   "gold": {}
+  },
+  {
+   "id": "R002",
+   "trigger": "email",
+   "petition": 12075,
+   "sentence": 0,
+   "text_sha256": "4d8426f166e9c50c",
+   "gold": {}
+  },
+  {
+   "id": "R003",
+   "trigger": "email",
+   "petition": 1593,
+   "sentence": 11,
+   "text_sha256": "ee3494e51d209ab9",
+   "gold": {
+    "email": [
+     "sha256:46e222f107ac2fdd"
+    ]
+   }
+  },
+  {
+   "id": "R004",
+   "trigger": "email",
+   "petition": 29938,
+   "sentence": 167,
+   "text_sha256": "547b19879c726ca4",
+   "gold": {
+    "email": [
+     "sha256:a511eded610128c4"
+    ],
+    "phone": [
+     "sha256:7ca9710ff8731b77"
+    ]
+   }
+  },
+  {
+   "id": "R005",
+   "trigger": "email",
+   "petition": 21990,
+   "sentence": 5,
+   "text_sha256": "549b28019d5356a3",
+   "gold": {}
+  },
+  {
+   "id": "R006",
+   "trigger": "email",
+   "petition": 19631,
+   "sentence": 10,
+   "text_sha256": "40d706f5d06f3266",
+   "gold": {}
+  },
+  {
+   "id": "R007",
+   "trigger": "email",
+   "petition": 10031,
+   "sentence": 137,
+   "text_sha256": "c3fb8fd4766ffb29",
+   "gold": {}
+  },
+  {
+   "id": "R008",
+   "trigger": "email",
+   "petition": 24663,
+   "sentence": 32,
+   "text_sha256": "7718cc831b8fe7de",
+   "gold": {
+    "email": [
+     "sha256:7718cc831b8fe7de"
+    ]
+   }
+  },
+  {
+   "id": "R009",
+   "trigger": "email",
+   "petition": 14971,
+   "sentence": 0,
+   "text_sha256": "3b75c5a520affe51",
+   "gold": {}
+  },
+  {
+   "id": "R010",
+   "trigger": "email",
+   "petition": 29375,
+   "sentence": 17,
+   "text_sha256": "24e673b324ed3c1f",
+   "gold": {}
+  },
+  {
+   "id": "R011",
+   "trigger": "email",
+   "petition": 29521,
+   "sentence": 25,
+   "text_sha256": "bed988341ce1d4de",
+   "gold": {}
+  },
+  {
+   "id": "R012",
+   "trigger": "email",
+   "petition": 17263,
+   "sentence": 22,
+   "text_sha256": "00b306090bcbc89a",
+   "gold": {}
+  },
+  {
+   "id": "R013",
+   "trigger": "email",
+   "petition": 23217,
+   "sentence": 2,
+   "text_sha256": "ac72d6e18dcaa6e0",
+   "gold": {
+    "email": [
+     "sha256:42c11cfe532e33dd"
+    ],
+    "phone": [
+     "sha256:79def9b77587e642"
+    ]
+   }
+  },
+  {
+   "id": "R014",
+   "trigger": "email",
+   "petition": 23150,
+   "sentence": 143,
+   "text_sha256": "a9f2f4176988ceb9",
+   "gold": {
+    "email": [
+     "sha256:a4aeedff7b02d5b7"
+    ]
+   }
+  },
+  {
+   "id": "R015",
+   "trigger": "email",
+   "petition": 22095,
+   "sentence": 0,
+   "text_sha256": "4da08ba3251a16b3",
+   "gold": {}
+  },
+  {
+   "id": "R016",
+   "trigger": "email",
+   "petition": 4558,
+   "sentence": 55,
+   "text_sha256": "0b780dcdd5194c56",
+   "gold": {
+    "email": [
+     "sha256:e66432120396f457"
+    ],
+    "url": [
+     "http://blog.naver.com/startrec22"
+    ]
+   }
+  },
+  {
+   "id": "R017",
+   "trigger": "url",
+   "petition": 2667,
+   "sentence": 15,
+   "text_sha256": "b2fa3e2793c7bf91",
+   "gold": {
+    "url": [
+     "www.경제살리기.kr"
+    ]
+   }
+  },
+  {
+   "id": "R018",
+   "trigger": "url",
+   "petition": 27653,
+   "sentence": 58,
+   "text_sha256": "5865fc61f8ef663b",
+   "gold": {
+    "url": [
+     "http://www.hani.co.kr/arti/animalpeople/companion_animal/828388.html"
+    ],
+    "date": [
+     "2018-01-25"
+    ]
+   }
+  },
+  {
+   "id": "R019",
+   "trigger": "url",
+   "petition": 12795,
+   "sentence": 16,
+   "text_sha256": "7f11eac8b8311414",
+   "gold": {
+    "url": [
+     "http://foundationforjustice.org/"
+    ],
+    "money": [
+     100815,
+     100815
+    ]
+   },
+   "note": "'십만팔백십오원'(한글 수사)과 '₩100815원'은 같은 금액을 두 번 쓴 것 → 두 번 셈"
+  },
+  {
+   "id": "R020",
+   "trigger": "url",
+   "petition": 26370,
+   "sentence": 3,
+   "text_sha256": "1ee9e4568a71ba26",
+   "gold": {
+    "url": [
+     "http://mclab.ajou.ac.kr/xe/mdcmov/20326"
+    ]
+   }
+  },
+  {
+   "id": "R021",
+   "trigger": "url",
+   "petition": 9221,
+   "sentence": 189,
+   "text_sha256": "806ab62676cf2be2",
+   "gold": {
+    "url": [
+     "www.chungju.go.kr"
+    ]
+   }
+  },
+  {
+   "id": "R022",
+   "trigger": "url",
+   "petition": 18619,
+   "sentence": 1,
+   "text_sha256": "c2fc5761f8fd6f02",
+   "gold": {
+    "url": [
+     "http://www.enewstoday.co.kr/news/articleView.html?idxno=1147332"
+    ]
+   }
+  },
+  {
+   "id": "R023",
+   "trigger": "url",
+   "petition": 4546,
+   "sentence": 124,
+   "text_sha256": "fc1e9915e0140abc",
+   "gold": {
+    "url": [
+     "www.daum.net",
+     "www.naver.com"
+    ]
+   }
+  },
+  {
+   "id": "R024",
+   "trigger": "url",
+   "petition": 3457,
+   "sentence": 8,
+   "text_sha256": "bc81deb3822b6f3f",
+   "gold": {
+    "url": [
+     "http://news.chosun.com/site/data/html_dir/2018/01/02/2018010200230.html"
+    ]
+   }
+  },
+  {
+   "id": "R025",
+   "trigger": "url",
+   "petition": 25172,
+   "sentence": 13,
+   "text_sha256": "130f2feaa457cef7",
+   "gold": {
+    "url": [
+     "http://m.news.naver.com/read.nhn?mode=LSD∣=sec&sid1=102&oid=421&aid=0003166328"
+    ]
+   },
+   "note": "원문의 '∣'(&mid 가 깨진 문자)도 URL 의 일부로 봄"
+  },
+  {
+   "id": "R026",
+   "trigger": "url",
+   "petition": 17934,
+   "sentence": 8,
+   "text_sha256": "599c5fdff7f30331",
+   "gold": {
+    "url": [
+     "http://news.khan.co.kr/kh_news/khan_art_view.html?artid=201702010600025&code=940100"
+    ]
+   }
+  },
+  {
+   "id": "R027",
+   "trigger": "url",
+   "petition": 30903,
+   "sentence": 14,
+   "text_sha256": "9a7621a33eb66275",
+   "gold": {
+    "url": [
+     "http://www.minchori.org/mbs/board.php?board_id=1&no=17440&mode=view"
+    ],
+    "date": [
+     "2006-12-05"
+    ]
+   }
+  },
+  {
+   "id": "R028",
+   "trigger": "url",
+   "petition": 10698,
+   "sentence": 1,
+   "text_sha256": "8feaa0654ee59f00",
+   "gold": {
+    "url": [
+     "https://www1.president.go.kr/petitions/91548?navigation=petitions#_=_"
+    ]
+   }
+  },
+  {
+   "id": "R029",
+   "trigger": "url",
+   "petition": 2667,
+   "sentence": 11,
+   "text_sha256": "b0c2d10bcf5a264f",
+   "gold": {
+    "url": [
+     "www.kalgs.or.kr"
+    ]
+   }
+  },
+  {
+   "id": "R030",
+   "trigger": "url",
+   "petition": 11564,
+   "sentence": 9,
+   "text_sha256": "a46c9039a0d12489",
+   "gold": {
+    "url": [
+     "http://news.donga.com/3/all/20180108/88079566/1"
+    ]
+   }
+  },
+  {
+   "id": "R031",
+   "trigger": "url",
+   "petition": 1735,
+   "sentence": 1,
+   "text_sha256": "e1e6dbf44bfba9b8",
+   "gold": {
+    "url": [
+     "http://seoulwire.com/m/view.php?idx=3657"
+    ]
+   }
+  },
+  {
+   "id": "R032",
+   "trigger": "url",
+   "petition": 11564,
+   "sentence": 7,
+   "text_sha256": "11b11d9d8f1e55e6",
+   "gold": {
+    "url": [
+     "http://news.donga.com/3/all/20170724/85490031/1",
+     "http://bizn.donga.com/3/all/20171026/86956161/2"
+    ],
+    "date": [
+     "2017-07-24",
+     "2017-10-26",
+     "2018-01-09"
+    ]
+   }
+  },
+  {
+   "id": "R033",
+   "trigger": "phone",
+   "petition": 12442,
+   "sentence": 53,
+   "text_sha256": "24236a88cb00506b",
+   "gold": {
+    "phone": [
+     "sha256:495e07f9c4645108"
+    ]
+   }
+  },
+  {
+   "id": "R034",
+   "trigger": "phone",
+   "petition": 6647,
+   "sentence": 1,
+   "text_sha256": "51c643acdca76578",
+   "gold": {
+    "url": [
+     "https://blog.naver.com/limpmania7/221182946366"
+    ]
+   }
+  },
+  {
+   "id": "R035",
+   "trigger": "phone",
+   "petition": 26005,
+   "sentence": 18,
+   "text_sha256": "51bc8b6c37e2a692",
+   "gold": {
+    "phone": [
+     "sha256:bb98feecaa0c8376"
+    ]
+   }
+  },
+  {
+   "id": "R036",
+   "trigger": "phone",
+   "petition": 2972,
+   "sentence": 32,
+   "text_sha256": "9f72e0484109e254",
+   "gold": {},
+   "note": "등기번호·날짜(연도 없음) 제외"
+  },
+  {
+   "id": "R037",
+   "trigger": "phone",
+   "petition": 29050,
+   "sentence": 5,
+   "text_sha256": "46b806fb782f23ed",
+   "gold": {
+    "phone": [
+     "sha256:941f8eb92e35b7d3"
+    ]
+   }
+  },
+  {
+   "id": "R038",
+   "trigger": "phone",
+   "petition": 4178,
+   "sentence": 31,
+   "text_sha256": "31923e4d1294e19a",
+   "gold": {
+    "phone": [
+     "sha256:fa5d9164de40bbd2"
+    ]
+   }
+  },
+  {
+   "id": "R039",
+   "trigger": "phone",
+   "petition": 1507,
+   "sentence": 179,
+   "text_sha256": "bcafb50638652313",
+   "gold": {
+    "date": [
+     "2015-11-24"
+    ]
+   },
+   "note": "괄호 안 '2015.11.24.'는 날짜"
+  },
+  {
+   "id": "R040",
+   "trigger": "phone",
+   "petition": 29661,
+   "sentence": 8,
+   "text_sha256": "a143d9baaf790abc",
+   "gold": {}
+  },
+  {
+   "id": "R041",
+   "trigger": "phone",
+   "petition": 3976,
+   "sentence": 5,
+   "text_sha256": "1b8c6debd52ff42a",
+   "gold": {
+    "url": [
+     "http://www.huffingtonpost.kr/2015/05/29/story_n_7467262.html",
+     "http://news.chosun.com/site/data/html_dir/2015/07/11/2015071101465.html"
+    ]
+   }
+  },
+  {
+   "id": "R042",
+   "trigger": "phone",
+   "petition": 497,
+   "sentence": 4,
+   "text_sha256": "6df8f6b6fee36ff2",
+   "gold": {
+    "phone": [
+     "sha256:ff3cc7e57b4f6e4b"
+    ]
+   }
+  },
+  {
+   "id": "R043",
+   "trigger": "phone",
+   "petition": 14949,
+   "sentence": 1,
+   "text_sha256": "ce7deaaf5e6a4df4",
+   "gold": {
+    "url": [
+     "http://www.seoul.co.kr/news/newsView.php?id=20180116500183&wlog_tag3=daum#csidxd8650a2d564a9adad5afca6d6d97e14"
+    ]
+   }
+  },
+  {
+   "id": "R044",
+   "trigger": "phone",
+   "petition": 9699,
+   "sentence": 9,
+   "text_sha256": "3da2ce9efe1eacdf",
+   "gold": {},
+   "note": "사건번호 제외"
+  },
+  {
+   "id": "R045",
+   "trigger": "phone",
+   "petition": 9221,
+   "sentence": 140,
+   "text_sha256": "940e875a24be4990",
+   "gold": {
+    "email": [
+     "sha256:c4dbab1b732c2e68"
+    ],
+    "phone": [
+     "sha256:c51d859545e936d6"
+    ]
+   }
+  },
+  {
+   "id": "R046",
+   "trigger": "phone",
+   "petition": 152,
+   "sentence": 9,
+   "text_sha256": "3539de8f240c4b52",
+   "gold": {
+    "phone": [
+     "sha256:b218f6a051705517"
+    ]
+   }
+  },
+  {
+   "id": "R047",
+   "trigger": "phone",
+   "petition": 9985,
+   "sentence": 2,
+   "text_sha256": "b11a90886c9ed6b3",
+   "gold": {
+    "url": [
+     "http://m.huffpost.com/kr/entry/18983412",
+     "http://m.news.naver.com/read.nhn?mode=LSD&mid=sec&sid1=102&oid=025&aid=0002789230",
+     "http://m.news.naver.com/read.nhn?mode=LSD&mid=sec&sid1=102&oid=052&aid=0001104847"
+    ]
+   }
+  },
+  {
+   "id": "R048",
+   "trigger": "phone",
+   "petition": 23490,
+   "sentence": 5,
+   "text_sha256": "377fb8f6ecbd9f69",
+   "gold": {
+    "date": [
+     "2015-12-08"
+    ]
+   },
+   "note": "고시 날짜 '2015.12.8.' 포함"
+  },
+  {
+   "id": "R049",
+   "trigger": "date",
+   "petition": 14199,
+   "sentence": 0,
+   "text_sha256": "24423d9434aefa43",
+   "gold": {}
+  },
+  {
+   "id": "R050",
+   "trigger": "date",
+   "petition": 19192,
+   "sentence": 11,
+   "text_sha256": "40effa6cf093a29a",
+   "gold": {
+    "date": [
+     "2017-11-15",
+     "2017-10-13"
+    ]
+   },
+   "note": "’17.11.15. 처럼 아포스트로피 2자리 연도도 사람이 연도로 읽으므로 포함. 잘린 ’17. 은 제외"
+  },
+  {
+   "id": "R051",
+   "trigger": "date",
+   "petition": 14451,
+   "sentence": 3,
+   "text_sha256": "38e6a69aa4ab8fb5",
+   "gold": {}
+  },
+  {
+   "id": "R052",
+   "trigger": "date",
+   "petition": 12699,
+   "sentence": 121,
+   "text_sha256": "21d883e31c535c58",
+   "gold": {
+    "date": [
+     "2009-11-10"
+    ]
+   }
+  },
+  {
+   "id": "R053",
+   "trigger": "date",
+   "petition": 23964,
+   "sentence": 1,
+   "text_sha256": "8dc4bc8f6e5e746b",
+   "gold": {
+    "date": [
+     "2017-12-20"
+    ]
+   }
+  },
+  {
+   "id": "R054",
+   "trigger": "date",
+   "petition": 2747,
+   "sentence": 46,
+   "text_sha256": "773757b71e24b922",
+   "gold": {}
+  },
+  {
+   "id": "R055",
+   "trigger": "date",
+   "petition": 17924,
+   "sentence": 1,
+   "text_sha256": "18847178f0ded4af",
+   "gold": {
+    "date": [
+     "2016-03-08"
+    ],
+    "money": [
+     695443
+    ]
+   }
+  },
+  {
+   "id": "R056",
+   "trigger": "date",
+   "petition": 11807,
+   "sentence": 10,
+   "text_sha256": "20bdfb8000d40d1b",
+   "gold": {
+    "date": [
+     "2017-03-09"
+    ]
+   }
+  },
+  {
+   "id": "R057",
+   "trigger": "date",
+   "petition": 1431,
+   "sentence": 7,
+   "text_sha256": "bb11f8f9e94fa2aa",
+   "gold": {},
+   "note": "주민번호 앞자리는 날짜로 보지 않음"
+  },
+  {
+   "id": "R058",
+   "trigger": "date",
+   "petition": 30300,
+   "sentence": 43,
+   "text_sha256": "6d9823b2904a7581",
+   "gold": {},
+   "note": "'T.560-5940'은 지역번호가 없는 7자리 → 전체 자리가 아니므로 제외"
+  },
+  {
+   "id": "R059",
+   "trigger": "date",
+   "petition": 525,
+   "sentence": 2,
+   "text_sha256": "b9bdc2eb6ad67773",
+   "gold": {}
+  },
+  {
+   "id": "R060",
+   "trigger": "date",
+   "petition": 13672,
+   "sentence": 1,
+   "text_sha256": "947136f0224b1d71",
+   "gold": {}
+  },
+  {
+   "id": "R061",
+   "trigger": "date",
+   "petition": 10021,
+   "sentence": 4,
+   "text_sha256": "2689b533774c3574",
+   "gold": {
+    "date": [
+     "2018-01-11"
+    ],
+    "money": [
+     107000000000000
+    ]
+   }
+  },
+  {
+   "id": "R062",
+   "trigger": "date",
+   "petition": 4677,
+   "sentence": 26,
+   "text_sha256": "a2d8230448d2318e",
+   "gold": {
+    "phone": [
+     "sha256:d1a78f8eb8988027"
+    ]
+   },
+   "note": "1588 전국대표번호도 국내 번호로 포함"
+  },
+  {
+   "id": "R063",
+   "trigger": "date",
+   "petition": 1507,
+   "sentence": 123,
+   "text_sha256": "661b5af5ae7d0812",
+   "gold": {
+    "date": [
+     "2005-10-01",
+     "2015-09-30"
+    ]
+   }
+  },
+  {
+   "id": "R064",
+   "trigger": "date",
+   "petition": 3466,
+   "sentence": 45,
+   "text_sha256": "00b8db72f26b5c5b",
+   "gold": {
+    "date": [
+     "2017-12-28"
+    ]
+   }
+  },
+  {
+   "id": "R065",
+   "trigger": "money",
+   "petition": 25113,
+   "sentence": 8,
+   "text_sha256": "4e8f0f75d1d0665e",
+   "gold": {}
+  },
+  {
+   "id": "R066",
+   "trigger": "money",
+   "petition": 15776,
+   "sentence": 10,
+   "text_sha256": "f3492aaf44c54f09",
+   "gold": {}
+  },
+  {
+   "id": "R067",
+   "trigger": "money",
+   "petition": 7268,
+   "sentence": 0,
+   "text_sha256": "a9a451f294dd84c2",
+   "gold": {
+    "money": [
+     10000000
+    ]
+   }
+  },
+  {
+   "id": "R068",
+   "trigger": "money",
+   "petition": 25381,
+   "sentence": 1,
+   "text_sha256": "331f0b124dca9791",
+   "gold": {
+    "money": [
+     1000000,
+     1700000
+    ]
+   }
+  },
+  {
+   "id": "R069",
+   "trigger": "money",
+   "petition": 13471,
+   "sentence": 1,
+   "text_sha256": "5f67648ca4fa36e0",
+   "gold": {
+    "money": [
+     1000
+    ]
+   }
+  },
+  {
+   "id": "R070",
+   "trigger": "money",
+   "petition": 11074,
+   "sentence": 2,
+   "text_sha256": "2a4db650b44b26b6",
+   "gold": {},
+   "note": "'수억원'은 확정 금액이 아니므로 제외"
+  },
+  {
+   "id": "R071",
+   "trigger": "money",
+   "petition": 29585,
+   "sentence": 0,
+   "text_sha256": "b5a40581a6216b2f",
+   "gold": {}
+  },
+  {
+   "id": "R072",
+   "trigger": "money",
+   "petition": 20116,
+   "sentence": 8,
+   "text_sha256": "ab63bb98c40127ff",
+   "gold": {
+    "money": [
+     300000
+    ]
+   },
+   "note": "'30여만원' 어림 금액 → 300000"
+  },
+  {
+   "id": "R073",
+   "trigger": "money",
+   "petition": 21309,
+   "sentence": 253,
+   "text_sha256": "3344ae3fc1d170eb",
+   "gold": {}
+  },
+  {
+   "id": "R074",
+   "trigger": "money",
+   "petition": 8784,
+   "sentence": 0,
+   "text_sha256": "25ee6c8d121fb61b",
+   "gold": {}
+  },
+  {
+   "id": "R075",
+   "trigger": "money",
+   "petition": 24919,
+   "sentence": 1,
+   "text_sha256": "7fcd6f720b7b20ee",
+   "gold": {
+    "money": [
+     78200,
+     91000
+    ]
+   }
+  },
+  {
+   "id": "R076",
+   "trigger": "money",
+   "petition": 27861,
+   "sentence": 3,
+   "text_sha256": "689b71729df57ae6",
+   "gold": {
+    "date": [
+     "1948-02-07",
+     "1950-06-25"
+    ]
+   },
+   "note": "1회 평가 뒤 정정: 주석자가 '1948년 2월 7일'·'1950년 6월 25일'을 놓침(시스템 FP 로 잡혔던 2건). '2.7'·'6.25'는 연도 없음 → 제외"
+  },
+  {
+   "id": "R077",
+   "trigger": "money",
+   "petition": 30497,
+   "sentence": 6,
+   "text_sha256": "725f61f7dc4e77a1",
+   "gold": {}
+  },
+  {
+   "id": "R078",
+   "trigger": "money",
+   "petition": 27691,
+   "sentence": 1,
+   "text_sha256": "7939641a53db9db6",
+   "gold": {
+    "money": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "R079",
+   "trigger": "money",
+   "petition": 30148,
+   "sentence": 10,
+   "text_sha256": "fa2f04897801b2fb",
+   "gold": {
+    "money": [
+     2500,
+     1000,
+     3500,
+     4000,
+     5000,
+     5500,
+     6500,
+     3000,
+     7000,
+     1000
+    ]
+   },
+   "note": "'4~5000원'·'3~7000원'은 사람이 4천~5천원, 3천~7천원으로 읽으므로 두 금액씩(시스템의 '단위 1개' 범위 규칙 밖 → FN 가능)"
+  },
+  {
+   "id": "R080",
+   "trigger": "money",
+   "petition": 16979,
+   "sentence": 5,
+   "text_sha256": "d35ecde0970fb7dc",
+   "gold": {}
+  },
+  {
+   "id": "R081",
+   "trigger": "digits_only",
+   "petition": 25441,
+   "sentence": 28,
+   "text_sha256": "344c962e44f23495",
+   "gold": {}
+  },
+  {
+   "id": "R082",
+   "trigger": "digits_only",
+   "petition": 362,
+   "sentence": 1,
+   "text_sha256": "3016cf5b08bcd20b",
+   "gold": {}
+  },
+  {
+   "id": "R083",
+   "trigger": "digits_only",
+   "petition": 17174,
+   "sentence": 19,
+   "text_sha256": "6d83cac095861f2b",
+   "gold": {}
+  },
+  {
+   "id": "R084",
+   "trigger": "digits_only",
+   "petition": 28115,
+   "sentence": 0,
+   "text_sha256": "7653743f7808df2c",
+   "gold": {}
+  },
+  {
+   "id": "R085",
+   "trigger": "digits_only",
+   "petition": 21407,
+   "sentence": 23,
+   "text_sha256": "fdf312243e9dbfce",
+   "gold": {}
+  },
+  {
+   "id": "R086",
+   "trigger": "digits_only",
+   "petition": 18672,
+   "sentence": 3,
+   "text_sha256": "3bcfe6ffcec51e6b",
+   "gold": {}
+  },
+  {
+   "id": "R087",
+   "trigger": "digits_only",
+   "petition": 21370,
+   "sentence": 10,
+   "text_sha256": "96ef47dad4fe3367",
+   "gold": {}
+  },
+  {
+   "id": "R088",
+   "trigger": "digits_only",
+   "petition": 26550,
+   "sentence": 4,
+   "text_sha256": "8242535258fc0c67",
+   "gold": {}
+  },
+  {
+   "id": "R089",
+   "trigger": "digits_only",
+   "petition": 2889,
+   "sentence": 38,
+   "text_sha256": "ac8bb13565e66255",
+   "gold": {}
+  },
+  {
+   "id": "R090",
+   "trigger": "digits_only",
+   "petition": 22137,
+   "sentence": 23,
+   "text_sha256": "6b58aaa34e76423c",
+   "gold": {}
+  },
+  {
+   "id": "R091",
+   "trigger": "digits_only",
+   "petition": 2682,
+   "sentence": 1,
+   "text_sha256": "015a092dae345aee",
+   "gold": {}
+  },
+  {
+   "id": "R092",
+   "trigger": "digits_only",
+   "petition": 2773,
+   "sentence": 12,
+   "text_sha256": "031a3940e34bdb29",
+   "gold": {}
+  },
+  {
+   "id": "R093",
+   "trigger": "digits_only",
+   "petition": 30984,
+   "sentence": 6,
+   "text_sha256": "7a819e7a3f8bb665",
+   "gold": {}
+  },
+  {
+   "id": "R094",
+   "trigger": "digits_only",
+   "petition": 24966,
+   "sentence": 4,
+   "text_sha256": "f98b86e20dee825e",
+   "gold": {}
+  },
+  {
+   "id": "R095",
+   "trigger": "digits_only",
+   "petition": 4624,
+   "sentence": 1,
+   "text_sha256": "c299802611df28b7",
+   "gold": {}
+  },
+  {
+   "id": "R096",
+   "trigger": "digits_only",
+   "petition": 1910,
+   "sentence": 5,
+   "text_sha256": "d9073db1aec72a68",
+   "gold": {}
+  },
+  {
+   "id": "R097",
+   "trigger": "digits_only",
+   "petition": 5,
+   "sentence": 1,
+   "text_sha256": "f7a07832ee4c3ab0",
+   "gold": {}
+  },
+  {
+   "id": "R098",
+   "trigger": "digits_only",
+   "petition": 27175,
+   "sentence": 4,
+   "text_sha256": "ca386c2d68e35a41",
+   "gold": {}
+  },
+  {
+   "id": "R099",
+   "trigger": "digits_only",
+   "petition": 2455,
+   "sentence": 9,
+   "text_sha256": "7de1c757bad70641",
+   "gold": {}
+  },
+  {
+   "id": "R100",
+   "trigger": "digits_only",
+   "petition": 12234,
+   "sentence": 4,
+   "text_sha256": "cea66e92cb0ee859",
+   "gold": {}
+  }
+ ],
+ "first_eval": {
+  "when": "2026-12-08, 주석 작성 후 추출기 1회 실행(규칙 동결 상태)",
+  "전체": {
+   "P": 0.9487,
+   "R": 0.8916,
+   "F1": 0.9193,
+   "TP": 74,
+   "FP": 4,
+   "FN": 9
+  },
+  "패턴별F1": {
+   "url": 0.9804,
+   "email": 1.0,
+   "phone": 1.0,
+   "date": 0.8824,
+   "money": 0.8095
+  },
+  "오류": [
+   "R017 url FN www.경제살리기.kr(한글 도메인)",
+   "R019 money FN 한글 수사 십만팔백십오원",
+   "R050 date FN ’17.11.15.·’17.10.13.(아포스트로피 2자리 연도)",
+   "R069 money FN '천 원'(단위와 원 사이 공백)",
+   "R072 money FN '30여만원'(숫자 뒤 '여')",
+   "R076 date FP 2 → 시스템 오류가 아니라 주석 누락(1948년 2월 7일·1950년 6월 25일은 실제 날짜)",
+   "R079 money FP 2·FN 3 '4~5000원'→4원, '3~7000원'→3원 오탐(범위 확장 버그), '5,500 ~6,500원' 앞 금액 누락"
+  ]
+ }
+}

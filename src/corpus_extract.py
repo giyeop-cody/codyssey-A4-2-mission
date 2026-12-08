@@ -1,4 +1,4 @@
-"""정보추출 평가용 테스트 코퍼스 (직접 작성 · 74문장).
+"""정보추출 평가용 테스트 코퍼스 (직접 작성 · 78문장).
 
 구성 원칙(학습기록 docs/04 P1)
 - **정답과 함정을 같은 파일에 둔다.** 추출 재현율은 '형식 변형'에서, 정밀도는 '문맥(함정)'에서 죽는다.
@@ -109,6 +109,17 @@ CASES = [
          gold={"email": ["cs@shop.co.kr"], "phone": ["02-123-4567"], "date": ["2024-07-01"]}),
     dict(id="X04", cat="중첩", text="배송 2024/06/01 출발, 연락처 010-5555-6666",
          gold={"date": ["2024-06-01"], "phone": ["010-5555-6666"]}),
+
+    # ── 조사 붙여쓰기·문장 쉼표 (2026-12-08 추가: 과제 원문 예시를 그대로 넣어 발견한 반례) ──
+    # 기존 코퍼스는 이메일/URL 뒤를 모두 띄어 써서 '…co.kr입니다' 가 조사까지 추출되는 오류를 숨겼다.
+    dict(id="X05", cat="변형", text="이메일은 test.user@sub.domain.co.kr입니다",
+         gold={"email": ["test.user@sub.domain.co.kr"]}),
+    dict(id="X06", cat="변형", text="견적서는 sales@shop.co.kr로 보내고 https://shop.co.kr/quote에서 확인하세요",
+         gold={"email": ["sales@shop.co.kr"], "url": ["https://shop.co.kr/quote"]}),
+    dict(id="X07", cat="중첩", text="총액 1억 2천만원 예정, $100, 10,000원",
+         gold={"money": [120_000_000, 130000, 10000]}),
+    dict(id="X08", cat="변형", text="자세한 내용은 https://www.example.com/path?q=1입니다.",
+         gold={"url": ["https://www.example.com/path?q=1"]}),
 ]
 
 PATTERN_NAMES = ["email", "phone", "date", "money", "url"]

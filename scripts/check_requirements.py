@@ -145,9 +145,17 @@ def main() -> int:
     check("강건성(섭동) 실험 포함", bool(rob) and len(rob["표"]) >= 5,
           f"{len(rob['표']) if rob else 0}개 섭동")
     check("부정 창·임계값 스윕 포함", bool(sw) and "부정창" in sw and "중립임계값" in sw, "")
-    check("보너스 1 개인정보 마스킹", jload("masking.json") is not None, "")
-    check("보너스 2 규칙 vs 통계", bool(rvs) and bool(rvs["표"]), "")
-    check("보너스 3 Aspect 예시", jload("aspect.json") is not None, "")
+    mk, asp, ext = jload("masking.json"), jload("aspect.json"), jload("external.json")
+    kinds = {h["type"] for r in (mk or {}).get("표", []) for h in r["탐지"]}
+    check("보너스 1 마스킹: 주민번호·카드·주소 + 실데이터 누출 0",
+          {"rrn", "card", "address"} <= kinds and bool(ext)
+          and ext["보너스1_마스킹_실데이터"]["마스킹_후_다시_추출된_연락처(누출)"] == 0, f"유형 {sorted(kinds)}")
+    sizes = {r["학습데이터"] for r in ext["보너스2_규칙vsTFIDF"]["TF-IDF+LR"]} if ext else set()
+    check("보너스 2 규칙 vs TF-IDF 동일 데이터 10/100/1000", bool(rvs) and {10, 100, 1000} <= sizes,
+          f"학습 크기 {sorted(sizes)}")
+    check("보너스 3 Aspect 정량 평가(정답 세트)", bool(asp) and len(asp.get("평가(자체 사전)", {})) == 3, "")
+    check("외부 실제 데이터 평가(청원 holdout4·NSMC·쇼핑 리뷰) 포함", bool(ext) and ext["추출_holdout4(최종 독립)"]["문장수"] >= 100
+          and ext["감성_NSMC"]["test_표본"] >= 1000 and ext["감성_쇼핑리뷰(고객 도메인)"]["test_표본"] >= 1000, "")
 
     # 저장된 PASS/숫자와 현재 구현을 동시에 의심한다.
     check("추출 보고서 live 일치", bool(ex) and ex == RA.extraction_record())
