@@ -7,8 +7,9 @@ SETS:
 - holdout2 (2017-12, Q001~Q100): holdout 실패 2건(괄호 지역번호, '17.11.15일')과 '만원 버스'를 고친 **후** 새로 뽑아
   주석. holdout 은 이 수정으로 독립성을 잃었다.
 - holdout3 (2018-01, R001~R100): holdout2 실패 4건(범위·어림 금액)을 고친 **후** 새로 뽑아 주석. 1회 평가(F1 0.919) 뒤 실패를 고쳐 독립 아님.
-- holdout4 (2018-02, S001~S100): holdout3 실패(한글 수사·아포스트로피 연도·범위 등)를 고친 **후** 새로 뽑아 주석. 최종 독립 평가.
-  이 결과를 본 뒤에는 규칙을 고치지 않는다(마지막 세트).
+- holdout4 (2018-02, S001~S100): holdout3 실패(한글 수사·아포스트로피 연도·범위 등)를 고친 **후** 새로 뽑아 주석. 1회 평가(F1 0.974).
+  마지막 세트로 정했으나, 사용자 요청으로 실패 3건(혼합 로컬파트 이메일·약어 월·1900년 이전)을 고쳐 독립 아님.
+- holdout5 (2018-03, T001~T100): holdout4 실패를 고친 **후** 새로 뽑아 주석. 최종 독립 평가.
 gold 는 이 스크립트 출력만 보고(추출기 실행 전) annotations/ 에 사람이 작성했다.
 
     python scripts/sample_external_extraction.py [dev|holdout]   # 표본 목록 출력(JSON)
@@ -32,6 +33,7 @@ SETS = {
     "holdout2": dict(source="petitions_2017-12", per_trigger=16, negatives=20, prefix="Q"),
     "holdout3": dict(source="petitions_2018-01", per_trigger=16, negatives=20, prefix="R"),
     "holdout4": dict(source="petitions_2018-02", per_trigger=16, negatives=20, prefix="S"),
+    "holdout5": dict(source="petitions_2018-03", per_trigger=16, negatives=20, prefix="T"),
 }
 MAX_LEN = 300
 TRIGGERS = {

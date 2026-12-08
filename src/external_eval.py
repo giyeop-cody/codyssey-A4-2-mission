@@ -29,7 +29,8 @@ GOLD = {"dev": ROOT / "annotations" / "external_extraction_dev.json",
         "holdout": ROOT / "annotations" / "external_extraction_holdout.json",
         "holdout2": ROOT / "annotations" / "external_extraction_holdout2.json",
         "holdout3": ROOT / "annotations" / "external_extraction_holdout3.json",
-        "holdout4": ROOT / "annotations" / "external_extraction_holdout4.json"}
+        "holdout4": ROOT / "annotations" / "external_extraction_holdout4.json",
+        "holdout5": ROOT / "annotations" / "external_extraction_holdout5.json"}
 HASHED = ("email", "phone")
 
 
@@ -325,14 +326,14 @@ def eval_hybrid(test_rows, train, domain, lexname, label, sizes=(100, 1000), rep
 
 # ── 4. 보너스 1: 실제 청원 문장에서 마스킹 누출 검사 ─────────────────────
 def eval_external_masking():
-    """dev+holdout+holdout2+holdout3+holdout4 550문장: (1) 마스킹 후에도 gold 연락처(해시)가 다시 추출되는가(누출),
+    """dev+holdout1~5 650문장: (1) 마스킹 후에도 gold 연락처(해시)가 다시 추출되는가(누출),
     (2) 사람이 센 상세 주소를 몇 개 가렸는가, (3) 주소·주민번호·카드가 없는 문장에서 잘못 가린 것."""
     from sample_external_extraction import load_sample
     from masking import mask_pii
     addr = json.loads((ROOT / "annotations" / "external_masking_address.json").read_text(encoding="utf-8"))["주소수"]
     leaks, contacts, addr_hit, addr_gold, false_masks, misses = 0, 0, 0, 0, [], []
     n_sent = 0
-    for name in ("dev", "holdout", "holdout2", "holdout3", "holdout4"):
+    for name in ("dev", "holdout", "holdout2", "holdout3", "holdout4", "holdout5"):
         gold = json.loads(GOLD[name].read_text(encoding="utf-8"))
         n_sent += len(gold["items"])
         sample = load_sample(name)
@@ -387,6 +388,17 @@ def eval_second_annotator():
                      for i in ids if g[i]["label"] != a2["라벨"][i]]}
 
 
+def eval_user_review():
+    """사용자 검토 기록이 지금의 1차 라벨과 같은 라벨을 가리키는지 확인한다(라벨이 바뀌면 검토가 무효)."""
+    import hashlib
+    import corpus_sentiment as CS
+    rec = json.loads((ROOT / "annotations" / "sentiment_user_review.json").read_text(encoding="utf-8"))
+    lab = {c["id"]: c["label"] for c in CS.CASES}
+    vec = ",".join(f"{i}:{lab[i]}" for i in sorted(lab))
+    return {k: rec[k] for k in ("설명", "검토자", "방식", "문장수", "kappa", "kappa를_계산하지_않는_이유")} | {
+        "검토한_라벨이_현재_정답과_같음": hashlib.sha256(vec.encode()).hexdigest() == rec["라벨_sha256"]}
+
+
 def run_all_external():
     nsmc, test_rows = eval_nsmc_sentiment()
     shop, shop_test = eval_shopping_sentiment()
@@ -401,7 +413,9 @@ def run_all_external():
         "혼합_규칙+TFIDF_NSMC": eval_hybrid(test_rows, XD.load_nsmc(XD.fetch("nsmc_train")), "movie",
                                         "자체+영화도메인65+KNU", "NSMC"),
         "감성_주석자_일치도": eval_second_annotator(),
-        "추출_holdout4(최종 독립)": eval_external_extraction("holdout4"),
+        "감성_정답_사용자검토": eval_user_review(),
+        "추출_holdout5(최종 독립)": eval_external_extraction("holdout5"),
+        "추출_holdout4(4차 독립, 5차 수정에 사용 → 독립 아님)": eval_external_extraction("holdout4"),
         "추출_holdout3(3차 독립, 4차 수정에 사용 → 독립 아님)": eval_external_extraction("holdout3"),
         "추출_holdout2(2차 독립, 3차 수정에 사용 → 독립 아님)": eval_external_extraction("holdout2"),
         "추출_holdout(1차, 수정에 사용 → 독립 아님)": eval_external_extraction("holdout"),

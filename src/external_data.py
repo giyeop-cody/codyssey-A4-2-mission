@@ -39,6 +39,10 @@ SOURCES = {
         url="https://raw.githubusercontent.com/lovit/petitions_archive/"
             "03dc3f3d69e03a0a4885350c6991e328fc0a6b81/petitions_2018-02",
         sha256="75ac961e765beff3ecd8247946dc1cbd361de58fff95e8eb6f79742f577f9994"),
+    "petitions_2018-03": dict(
+        url="https://raw.githubusercontent.com/lovit/petitions_archive/"
+            "03dc3f3d69e03a0a4885350c6991e328fc0a6b81/petitions_2018-03",
+        sha256="ac7383c93dfdb8727b9a3c82b5cc5b977d7165b8d52b80561478edb5cd854568"),
     # 네이버 쇼핑 구매 리뷰 20만(별점 1,2,4,5). bab2min/corpus, README 'Public Domain'. 고객 리뷰 도메인 검증용.
     "naver_shopping": dict(
         url="https://raw.githubusercontent.com/bab2min/corpus/"

@@ -87,8 +87,8 @@ def test_aspect_report_has_three_gold_sets():
 
 # ── 외부 평가 결과 JSON 의 불변량 ────────────────────────────────────
 def test_external_report_structure_and_claims():
-    h = REPORT["추출_holdout4(최종 독립)"]
-    assert h["문장수"] == 100 and h["세트"] == "holdout4"
+    h = REPORT["추출_holdout5(최종 독립)"]
+    assert h["문장수"] == 100 and h["세트"] == "holdout5"
     assert h["전체"]["TP"] + h["전체"]["FN"] == sum(h["gold_출현수"].values())
     sizes = [r["학습데이터"] for r in REPORT["보너스2_규칙vsTFIDF"]["TF-IDF+LR"]]
     assert {10, 100, 1000} <= set(sizes)
@@ -108,22 +108,23 @@ def test_no_raw_contacts_committed():
         assert not phone.search(text), p
 
 
-@pytest.mark.skipif(not all(XD.available(f"petitions_{m}") for m in ("2017-11", "2017-12", "2018-01", "2018-02")),
+@pytest.mark.skipif(not all(XD.available(f"petitions_{m}") for m in ("2017-11", "2017-12", "2018-01", "2018-02", "2018-03")),
                     reason="외부 캐시 없음: 구조 검사만 수행")
 def test_external_holdout_recomputes_identically():
     import external_eval as XE
-    assert XE.eval_external_extraction("holdout4") == REPORT["추출_holdout4(최종 독립)"]
+    assert XE.eval_external_extraction("holdout5") == REPORT["추출_holdout5(최종 독립)"]
+    assert XE.eval_external_extraction("holdout4") == REPORT["추출_holdout4(4차 독립, 5차 수정에 사용 → 독립 아님)"]
     assert XE.eval_external_extraction("holdout3") == REPORT["추출_holdout3(3차 독립, 4차 수정에 사용 → 독립 아님)"]
     assert XE.eval_external_extraction("holdout2") == REPORT["추출_holdout2(2차 독립, 3차 수정에 사용 → 독립 아님)"]
     assert XE.eval_external_extraction("holdout") == REPORT["추출_holdout(1차, 수정에 사용 → 독립 아님)"]
 
 
 def test_final_holdout_is_the_frozen_first_evaluation():
-    """holdout4 는 마지막 세트: 보고서 수치 = 주석 파일에 기록한 1회 평가(first_eval). 규칙을 바꾸면 이 테스트가 깨진다."""
-    first = json.loads((ROOT / "annotations" / "external_extraction_holdout4.json").read_text(encoding="utf-8"))["first_eval"]
-    assert REPORT["추출_holdout4(최종 독립)"]["전체"] == first["전체"]
-    h3 = json.loads((ROOT / "annotations" / "external_extraction_holdout3.json").read_text(encoding="utf-8"))
-    assert h3["first_eval"]["전체"]["F1"] == 0.9193 and "독립 아님" in h3["status"]
+    """최종 holdout5: 보고서 수치 = 주석 파일에 기록한 1회 평가(first_eval). 규칙을 바꾸면 이 테스트가 깨진다."""
+    ann = lambda n: json.loads((ROOT / "annotations" / f"external_extraction_{n}.json").read_text(encoding="utf-8"))
+    assert REPORT["추출_holdout5(최종 독립)"]["전체"] == ann("holdout5")["first_eval"]["전체"]
+    assert ann("holdout4")["first_eval"]["전체"]["F1"] == 0.974 and "독립 아님" in ann("holdout4")["status"]
+    assert ann("holdout3")["first_eval"]["전체"]["F1"] == 0.9193 and "독립 아님" in ann("holdout3")["status"]
 
 
 # ── 2026-12-08 2차: 한계 해결 회귀 ──────────────────────────────────
@@ -254,3 +255,24 @@ def test_human_annotation_kit_roundtrip(tmp_path):
     out = kit.kappa(tmp_path / "a.csv", tmp_path / "b.csv")
     assert out["사람A_vs_사람B"]["Cohen_kappa"] == REPORT["감성_주석자_일치도"]["Cohen_kappa"]
     assert len(out["불일치(A≠B)"]) == 2
+
+
+# ── 2026-12-08 4차: holdout4 실패 수정 회귀, 사용자 검토 기록 ─────────
+@pytest.mark.parametrize("text,kind,gold", [
+    ("제이메일kjh8956561@gmail.com 부탁", "email", ["kjh8956561@gmail.com"]),   # holdout4 S007
+    ("문의 홍길동@example.com", "email", ["홍길동@example.com"]),               # 국제화 로컬파트는 유지
+    (") Feb 5 2018 김", "date", ["2018-02-05"]),                               # holdout4 S029
+    ("Sept. 3, 2017", "date", ["2017-09-03"]),
+    ("Janet 5 2018", "date", []),
+    ("독립 선언서에 서명한 1776년 7월 4일을", "date", ["1776-07-04"]),            # holdout4 S061
+    ("버전 1776.7.4 배포", "date", []),                                         # 숫자 구분자는 1900~2100 유지
+    ("기한 15 March 2024", "date", []),                                         # 일-월-연은 여전히 범위 밖
+])
+def test_fourth_round_extraction_fixes(text, kind, gold):
+    assert EX.extract_by_type(text)[kind] == gold
+
+
+def test_user_review_is_recorded_honestly():
+    r = REPORT["감성_정답_사용자검토"]
+    assert r["검토한_라벨이_현재_정답과_같음"] is True
+    assert r["kappa"] is None and "맹검 아님" in r["방식"]

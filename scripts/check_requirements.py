@@ -154,7 +154,7 @@ def main() -> int:
     check("보너스 2 규칙 vs TF-IDF 동일 데이터 10/100/1000", bool(rvs) and {10, 100, 1000} <= sizes,
           f"학습 크기 {sorted(sizes)}")
     check("보너스 3 Aspect 정량 평가(정답 세트)", bool(asp) and len(asp.get("평가(자체 사전)", {})) == 3, "")
-    check("외부 실제 데이터 평가(청원 holdout4·NSMC·쇼핑 리뷰) 포함", bool(ext) and ext["추출_holdout4(최종 독립)"]["문장수"] >= 100
+    check("외부 실제 데이터 평가(청원 holdout5·NSMC·쇼핑 리뷰) 포함", bool(ext) and ext["추출_holdout5(최종 독립)"]["문장수"] >= 100
           and ext["감성_NSMC"]["test_표본"] >= 1000 and ext["감성_쇼핑리뷰(고객 도메인)"]["test_표본"] >= 1000, "")
 
     # 저장된 PASS/숫자와 현재 구현을 동시에 의심한다.
