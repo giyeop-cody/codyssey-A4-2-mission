@@ -1,6 +1,6 @@
 """추출값 정규화. 실패는 None, 금액 0은 유효한 정수값이다.
 
-정책: 연도 1900~2100, 달력 유효성 검사, 금액은 원화 정수로 HALF_UP 반올림,
+정책: 연도 1900~2100(연도를 '년'·영어 월 이름으로 밝힌 표기는 1000~2100), 달력 유효성 검사, 금액은 원화 정수로 HALF_UP 반올림,
 고정 FX, 이메일 전체 소문자, URL은 스킴/호스트만 소문자로 하고 경로/쿼리는 보존.
 """
 import re
@@ -25,9 +25,13 @@ def norm_date(raw: str):
     months = {name.lower(): i for i, name in enumerate(
         ("January", "February", "March", "April", "May", "June", "July", "August",
          "September", "October", "November", "December"), 1)}
-    english = re.fullmatch(r"([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})", raw.strip())
+    months |= {name[:3]: i for name, i in months.items()} | {"sept": 9}
+    english = re.fullmatch(r"([A-Za-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})", raw.strip())
     if english and english[1].lower() in months:
         raw = f"{english[3]}-{months[english[1].lower()]}-{english[2]}"
+    # 1900년 이전은 연도를 글자로 밝힌 표기('1776년 7월 4일')와 영어 월 이름에서만 받는다(holdout4 S061 → 4차).
+    #   숫자 구분자 표기('1776.7.4')는 문서번호·버전과 헷갈리므로 1900~2100 그대로 둔다.
+    explicit = bool(english) or "년" in raw
     nums = re.findall(r"\d+", raw)
     if len(nums) != 3:
         return None
@@ -36,7 +40,7 @@ def norm_date(raw: str):
         y += 2000
     elif re.fullmatch(r"[’‘'`]\d{2}\.\s*\d{1,2}\.\s*\d{1,2}", raw.strip()):   # '’17.11.15' → 2017, '’98.3.1' → 1998
         y += 2000 if y <= 50 else 1900
-    if not 1900 <= y <= 2100:
+    if not (1000 if explicit else 1900) <= y <= 2100:
         return None
     try:
         return date(y, m, d).isoformat()
