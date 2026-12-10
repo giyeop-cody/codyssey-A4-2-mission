@@ -1,0 +1,28 @@
+# main의 presentation/ 을 gh-pages 브랜치로 복사해 GitHub Pages로 배포한다.
+name: 발표 자료 배포
+on:
+  push:
+    branches: [main]
+    paths: ["presentation/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: gh-pages 브랜치에 presentation/ 내용 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tmp=$(mktemp -d)
+          cp -r presentation/. "$tmp"/
+          touch "$tmp/.nojekyll"
+          git fetch origin gh-pages || true
+          git checkout --orphan gh-pages-new
+          git rm -rf --quiet .
+          cp -r "$tmp"/. .
+          git add -A
+          git commit -m "발표 자료 배포: ${GITHUB_SHA::7}"
+          git push -f origin gh-pages-new:gh-pages
