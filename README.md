@@ -7,6 +7,8 @@
 
 과제의 핵심 질문은 **"규칙으로 언어를 정의할 수 있는가?"** 입니다.
 
+> **발표 자료:** <https://giyeop-cody.github.io/codyssey-A4-2-mission/> (16장, ← → 키로 넘김, 원본은 `presentation/index.html`)
+
 ---
 
 ## 한눈에 보기
@@ -455,6 +457,7 @@ reports/        평가 결과 (01~06 보고서 + JSON 수치)
 figures/        그래프 5장 (4절 설명)
 annotations/    실제 데이터 정답 파일 (연락처는 해시만)
 docs/           상세 보고서와 재검증 기록
+presentation/   발표용 HTML (GitHub Pages로 배포)
 ```
 
 | 더 보고 싶다면 | 문서 |
