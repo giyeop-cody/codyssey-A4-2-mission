@@ -7,7 +7,7 @@
 
 과제의 핵심 질문은 **"규칙으로 언어를 정의할 수 있는가?"** 입니다.
 
-> **발표 자료:** <https://giyeop-cody.github.io/codyssey-A4-2-mission/> (16장, ← → 키로 넘김, 원본은 `presentation/index.html`)
+> **발표 자료:** <https://giyeop-cody.github.io/codyssey-A4-2-mission/> (17장, ← → 키로 넘김, 슬라이드가 열릴 때 학습 과정·결과가 단계별로 재생되는 애니메이션, 원본은 `presentation/index.html`)
 
 ---
 
@@ -107,6 +107,37 @@ python3 -m venv .venv
 ---
 
 ## 2. 어떻게 동작하나
+
+### 2.0 한눈에: 파이프라인과 저장소 구조
+
+두 경로가 같은 입력을 받아 각자 처리하고, 마지막에 하나의 결과로 합쳐집니다. 상자의 코드 파일은 저장소 구조와 1:1로 대응합니다. (발표 자료 3장에도 같은 그림이 있습니다)
+
+```text
+                          입력 문장 (고객 문의 · 리뷰 · 청원)
+                                     │
+              ┌──────────────────────┴──────────────────────┐
+              ▼                                             ▼
+      [추출 경로 · 정규식]                           [감성 경로 · 사전 + 규칙]
+   ① 후보 찾기 …………… src/patterns.py          ① 토큰화·절 분리 … src/sentiment.py
+   ② 겹침 해결 …………… src/extractors.py        ② 사전 205어휘 ……… src/lexicon.py
+   ③ 정규화·검증 ………… src/normalizers.py       ③ 부정·강조·이중부정 … src/sentiment.py
+              └──────────────────────┬──────────────────────┘
+                                     ▼
+      결과 { email, phone, date, money, url, 감성 라벨, 근거 점수 }
+              │
+              ├─ 보너스 … src/masking.py(마스킹) · src/hybrid.py(혼합) · src/aspect.py(속성 감성)
+              └─ 평가 …… scripts/run_all.py → reports/01~06 · figures/01~05
+
+ 저장소 구조 (위 상자와 1:1)
+   ├── src/          핵심 코드 — 위 경로의 파일이 모두 여기
+   ├── scripts/      실행·평가 (run_all, evaluate_external, check_requirements)
+   ├── tests/        자동 테스트 190개
+   ├── reports/      평가 결과 06종 + JSON 수치
+   ├── figures/      그래프 5장
+   ├── annotations/  실제 데이터 정답 (연락처는 해시만)
+   ├── docs/         상세 보고서·재검증 기록
+   └── presentation/ 발표용 HTML (GitHub Pages 배포)
+```
 
 ### 2.1 정보 추출
 

@@ -166,6 +166,74 @@ table.kv td .arrow { color: var(--text-muted); }
 #count { min-width: 52px; text-align: center; }
 #help { position: fixed; left: 16px; bottom: 16px; font-size: 12px; color: var(--text-muted); z-index: 30; }
 
+/* ── 순차 등장: 슬라이드가 열릴 때 요소가 단계적으로 나타난다 ── */
+@keyframes seqIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes popIn { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: scale(1); } }
+@keyframes growX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes growY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes drawLine { from { stroke-dashoffset: var(--len, 900); } to { stroke-dashoffset: 0; } }
+@keyframes chipIn { from { opacity: 0; transform: translateY(6px) scale(.85); } to { opacity: 1; transform: none; } }
+
+.slide.active [data-seq] { animation: seqIn .5s cubic-bezier(.22,.75,.3,1) both;
+  animation-delay: calc(var(--i, 0) * var(--step, .13s)); }
+
+/* 차트 단계 재생: 막대는 자라 선은 그어지고 점은 차례로 떠오른다 */
+.slide.active .anim-bx { animation: growX .6s cubic-bezier(.2,.8,.3,1) both;
+  animation-delay: calc(.3s + var(--i, 0) * .16s); transform-box: fill-box; transform-origin: left center; }
+.slide.active .anim-by { animation: growY .6s cubic-bezier(.2,.8,.3,1) both;
+  animation-delay: calc(.3s + var(--i, 0) * .16s); transform-box: fill-box; transform-origin: bottom center; }
+.slide.active .anim-pop { animation: popIn .45s cubic-bezier(.2,.9,.3,1.5) both;
+  animation-delay: calc(.5s + var(--i, 0) * .16s); transform-box: fill-box; transform-origin: center; }
+.slide.active .anim-fade { animation: fadeIn .4s ease both;
+  animation-delay: calc(.7s + var(--i, 0) * .16s); }
+.slide.active .anim-draw { stroke-dasharray: var(--len, 900); animation: drawLine 1.1s ease-out both; animation-delay: .3s; }
+.slide.active .anim-draw.slow { animation-duration: 1.35s; }
+
+/* 학습 단계 칩: 하단에 고정된 진행 줄로 단계 번호와 값을 차례로 보여 준다 */
+.stagebar { position: absolute; left: 72px; right: 72px; bottom: 20px;
+  display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin: 0; }
+.stagebar .lab { font-size: 13px; font-weight: 700; color: var(--text-muted); margin-right: 2px; }
+.stagebar .chip { background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px;
+  padding: 4px 11px; font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.stagebar .chip b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.stagebar .chip.accent { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.slide.active .stagebar .chip { animation: chipIn .45s cubic-bezier(.2,.9,.3,1.4) both;
+  animation-delay: calc(.95s + var(--i, 0) * .16s); }
+
+/* ── 전체 구조 슬라이드: 파이프라인 + 저장소 구조 ── */
+.pl { display: flex; align-items: stretch; gap: 10px; margin-top: 4px; }
+.pl-box { flex: none; width: 170px; background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 14px; padding: 14px 12px; display: flex; flex-direction: column; gap: 6px;
+  justify-content: center; text-align: center; }
+.pl-box b { font-size: 17px; }
+.pl-box .note { font-size: 12px; }
+.pl-t { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .04em; }
+.pl-arrow { display: flex; align-items: center; color: var(--text-muted); font-size: 22px; }
+.pl-lanes { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.lane { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px 12px; }
+.lane-t { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 8px; }
+.lane-steps { display: flex; align-items: stretch; gap: 8px; }
+.pstep { flex: 1; min-width: 0; background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.pstep b { display: block; font-size: 14px; margin-bottom: 3px; }
+.pstep code { font-size: 12px; padding: 0 4px; }
+.parrow { display: flex; align-items: center; color: var(--text-muted); font-size: 16px; }
+.pl-extra { display: flex; gap: 12px; margin-top: 12px; }
+.pl-bonus { flex: 1; background: var(--accent-soft); border-radius: 10px; padding: 9px 14px;
+  font-size: 14px; color: var(--text-secondary); }
+.pl-bonus .pl-t { margin-right: 8px; }
+.pl-bonus code { background: var(--surface-1); }
+.repo-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.repo-strip span { background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px;
+  padding: 6px 14px; font-size: 14px; color: var(--text-secondary); }
+.repo-strip b { color: var(--text-primary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .slide.active [data-seq], .slide.active .anim-bx, .slide.active .anim-by,
+  .slide.active .anim-pop, .slide.active .anim-fade, .slide.active .stagebar .chip { animation: none !important; }
+  .slide.active .anim-draw { animation: none !important; stroke-dasharray: none !important; }
+}
+
 @media print {
   html, body { overflow: visible; background: #fff; }
   #viewport { position: static; display: block; }
@@ -173,6 +241,9 @@ table.kv td .arrow { color: var(--text-muted); }
   .slide { position: relative; opacity: 1; visibility: visible; transform: none; width: 1280px; height: 720px;
     page-break-after: always; box-shadow: none; border-radius: 0; }
   #nav, #bar, #help, #tip { display: none; }
+  .slide [data-seq], .slide .anim-bx, .slide .anim-by, .slide .anim-pop,
+  .slide .anim-fade, .slide .stagebar .chip { animation: none !important; }
+  .slide .anim-draw { animation: none !important; stroke-dasharray: none !important; }
   @page { size: 1280px 720px; margin: 0; }
 }
 </style>
@@ -211,7 +282,51 @@ table.kv td .arrow { color: var(--text-muted); }
   </div>
 </section>
 
-<!-- 3 결론 먼저 -->
+<!-- 3 전체 구조 -->
+<section class="slide" data-title="전체 구조">
+  <div class="kicker">전체 구조 · 파이프라인</div>
+  <h2>한 장으로 보는 파이프라인과 저장소 구조</h2>
+  <p class="lead">같은 입력이 두 경로를 지나 하나의 결과로 합쳐집니다. 상자는 코드 파일과 1:1로 대응합니다.</p>
+  <div class="pl">
+    <div class="pl-box"><span class="pl-t">입력</span><b>고객 문의 글</b><span class="note">리뷰 · 청원도 같은 경로</span></div>
+    <div class="pl-arrow">→</div>
+    <div class="pl-lanes">
+      <div class="lane">
+        <div class="lane-t">추출 경로 · 정규식</div>
+        <div class="lane-steps">
+          <div class="pstep"><b>① 후보 찾기</b><code>src/patterns.py</code></div>
+          <div class="parrow">→</div>
+          <div class="pstep"><b>② 겹침 해결</b><code>src/extractors.py</code></div>
+          <div class="parrow">→</div>
+          <div class="pstep"><b>③ 정규화 · 검증</b><code>src/normalizers.py</code></div>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="lane-t">감성 경로 · 사전 + 규칙</div>
+        <div class="lane-steps">
+          <div class="pstep"><b>① 토큰화 · 절 분리</b><code>src/sentiment.py</code></div>
+          <div class="parrow">→</div>
+          <div class="pstep"><b>② 사전 205어휘</b><code>src/lexicon.py</code></div>
+          <div class="parrow">→</div>
+          <div class="pstep"><b>③ 부정 · 강조 · 이중부정</b><code>src/sentiment.py</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="pl-arrow">→</div>
+    <div class="pl-box"><span class="pl-t">출력</span><b>결과 JSON</b><span class="note">{추출값, 감성 라벨, 근거 점수}</span></div>
+  </div>
+  <div class="pl-extra">
+    <div class="pl-bonus"><span class="pl-t">보너스</span><code>masking.py</code> 마스킹 · <code>hybrid.py</code> 혼합 · <code>aspect.py</code> 속성 감성</div>
+    <div class="pl-bonus"><span class="pl-t">평가</span><code>scripts/run_all.py</code> → <code>reports/</code> 01~06 · <code>figures/</code> 01~05</div>
+  </div>
+  <div class="repo-strip">
+    <span><b>src/</b> 핵심 코드</span><span><b>scripts/</b> 실행 · 평가</span><span><b>tests/</b> 190개</span>
+    <span><b>reports/</b> 결과 06종</span><span><b>figures/</b> 그래프 5장</span><span><b>annotations/</b> 정답</span>
+    <span><b>docs/</b> 재검증 기록</span><span><b>presentation/</b> 발표</span>
+  </div>
+</section>
+
+<!-- 4 결론 먼저 -->
 <section class="slide" data-title="결론 먼저">
   <div class="kicker">결론 먼저</div>
   <h2>형식이 있는 정보는 정의된다. 감성은 규칙만으로 부족하다.</h2>
@@ -238,7 +353,7 @@ table.kv td .arrow { color: var(--text-muted); }
   </div>
 </section>
 
-<!-- 4 추출 동작 -->
+<!-- 5 추출 동작 -->
 <section class="slide" data-title="정보 추출 동작">
   <div class="kicker">정보 추출 · 어떻게 동작하나</div>
   <h2>찾고 → 겹침을 정리하고 → 값을 검증한다</h2>
@@ -259,7 +374,7 @@ table.kv td .arrow { color: var(--text-muted); }
   </div>
 </section>
 
-<!-- 5 정규화 -->
+<!-- 6 정규화 -->
 <section class="slide" data-title="정규화">
   <div class="kicker">정보 추출 · 정규화</div>
   <h2>표기가 달라도 같은 값으로</h2>
@@ -278,7 +393,7 @@ table.kv td .arrow { color: var(--text-muted); }
   </table>
 </section>
 
-<!-- 6 감성 계산 -->
+<!-- 7 감성 계산 -->
 <section class="slide" data-title="감성 계산">
   <div class="kicker">감성 분석 · 어떻게 동작하나</div>
   <h2>단어 점수에 강조와 부정을 곱해 더한다</h2>
@@ -298,7 +413,7 @@ table.kv td .arrow { color: var(--text-muted); }
   </div>
 </section>
 
-<!-- 7 필수 결과 -->
+<!-- 8 필수 결과 -->
 <section class="slide" data-title="필수 결과">
   <div class="kicker">필수 결과 · 직접 만든 데이터</div>
   <h2>과제 요구사항은 모두 채웠습니다</h2>
@@ -316,11 +431,20 @@ table.kv td .arrow { color: var(--text-muted); }
   <p class="note" style="margin-top:18px">주의: 직접 만든 데이터의 1.0은 문제와 규칙을 같은 사람이 함께 만들어서 나온 숫자일 수 있습니다. 그래서 실제 데이터로 따로 검증했습니다.</p>
 </section>
 
-<!-- 8 Ablation -->
+<!-- 9 Ablation -->
 <section class="slide" data-title="규칙 전후 비교">
   <div class="kicker">감성 · 규칙 전후 비교</div>
   <h2>규칙을 하나씩 더했을 때 정확도</h2>
   <p class="lead">직접 만든 108문장(긍정·부정)에서 설정만 바꿔 비교했습니다. 가장 큰 효과는 부정어 규칙입니다.</p>
+  <div class="stagebar">
+    <span class="lab">단계</span>
+    <span class="chip" style="--i:0">① 사전만 <b>0.667</b></span>
+    <span class="chip" style="--i:1">② + 부정어 <b>0.889</b></span>
+    <span class="chip" style="--i:2">③ + 강조어 <b>0.889</b></span>
+    <span class="chip accent" style="--i:3">④ 기본 설정 <b>0.889</b></span>
+    <span class="chip" style="--i:4">⑤ 감쇠 없음 <b>0.889</b></span>
+    <span class="chip" style="--i:5">⑥ 절 경계 끔 <b>0.852</b></span>
+  </div>
   <div class="body">
     <div class="col" style="flex:1.6"><svg id="ch-ablation" class="chart"></svg></div>
     <div class="col">
@@ -331,7 +455,7 @@ table.kv td .arrow { color: var(--text-muted); }
   </div>
 </section>
 
-<!-- 9 실제 데이터 추출 -->
+<!-- 10 실제 데이터 추출 -->
 <section class="slide" data-title="실제 데이터 추출">
   <div class="kicker">실제 데이터 · 정보 추출 (청와대 국민청원)</div>
   <h2>처음 보는 청원 100문장, 매달 새로 뽑아 한 번만 평가</h2>
@@ -351,7 +475,7 @@ table.kv td .arrow { color: var(--text-muted); }
   </div>
 </section>
 
-<!-- 10 실제 감성 -->
+<!-- 11 실제 감성 -->
 <section class="slide" data-title="실제 리뷰 감성">
   <div class="kicker">실제 데이터 · 감성 (리뷰 각 2,000개)</div>
   <h2>판단한 것은 맞는다. 판단을 못 하는 리뷰가 많다.</h2>
@@ -367,7 +491,7 @@ table.kv td .arrow { color: var(--text-muted); }
   </div>
 </section>
 
-<!-- 11 결과 분해 -->
+<!-- 12 결과 분해 -->
 <section class="slide" data-title="결과 분해">
   <div class="kicker">실제 데이터 · 감성 결과를 쪼개 보면</div>
   <h2>최종 사전으로 본 리뷰 2,000개의 결과</h2>
@@ -377,11 +501,21 @@ table.kv td .arrow { color: var(--text-muted); }
   <p class="note">중립으로 남은 리뷰는 아래 혼합 모델에서 통계 모델이 대신 판단합니다.</p>
 </section>
 
-<!-- 12 규칙 vs 통계 -->
+<!-- 13 규칙 vs 통계 -->
 <section class="slide" data-title="규칙 vs 통계">
   <div class="kicker">보너스 2 · 규칙 vs 통계</div>
   <h2>학습 데이터 수에 따른 정확도: 규칙 · TF-IDF · 혼합</h2>
   <p class="lead">같은 시험 리뷰 2,000개로 비교했습니다. TF-IDF는 크기마다 5번 무작위 학습한 평균이고, 세로 막대는 표준편차입니다.</p>
+  <div class="stagebar">
+    <span class="lab">학습 단계</span>
+    <span class="chip" style="--i:0">1 · <b>10</b>개</span>
+    <span class="chip" style="--i:1">2 · <b>30</b>개</span>
+    <span class="chip accent" style="--i:2">3 · <b>100</b>개</span>
+    <span class="chip" style="--i:3">4 · <b>300</b>개</span>
+    <span class="chip" style="--i:4">5 · <b>1,000</b>개</span>
+    <span class="chip" style="--i:5">6 · <b>3,000</b>개</span>
+    <span class="chip" style="--i:6">7 · <b>10,000</b>개</span>
+  </div>
   <div class="legend" id="lg-lc"></div>
   <div class="body" style="margin-top:6px">
     <div class="col"><svg id="ch-lc-shop" class="chart"></svg></div>
@@ -390,7 +524,7 @@ table.kv td .arrow { color: var(--text-muted); }
   <p class="note">약 300개에서 통계가 규칙을 따라잡고 1,000개부터 앞섭니다. 학습 100개에서는 혼합(규칙이 판단하고, 중립이면 통계)이 둘 다보다 높습니다.</p>
 </section>
 
-<!-- 13 보너스 1·3 -->
+<!-- 14 보너스 1·3 -->
 <section class="slide" data-title="보너스 1·3">
   <div class="kicker">보너스 1 · 3</div>
   <h2>개인정보 마스킹과 속성별 감성</h2>
@@ -415,7 +549,7 @@ table.kv td .arrow { color: var(--text-muted); }
   </div>
 </section>
 
-<!-- 14 실패·한계 -->
+<!-- 15 실패·한계 -->
 <section class="slide" data-title="실패와 한계">
   <div class="kicker">실패 사례와 남은 한계</div>
   <h2>숨기지 않고 공개한 것</h2>
@@ -443,7 +577,7 @@ table.kv td .arrow { color: var(--text-muted); }
   </div>
 </section>
 
-<!-- 15 결론 -->
+<!-- 16 결론 -->
 <section class="slide" data-title="결론">
   <div class="kicker">결론 · 언제 무엇을 쓰나</div>
   <h2>규칙은 형식에, 통계는 다양성에</h2>
@@ -459,7 +593,7 @@ table.kv td .arrow { color: var(--text-muted); }
   </div>
 </section>
 
-<!-- 16 마무리 -->
+<!-- 17 마무리 -->
 <section class="slide cover" data-title="더 보기">
   <div class="kicker">더 보기</div>
   <h2 style="font-size:44px">"규칙으로 언어를 정의할 수 있는가?"</h2>
@@ -520,6 +654,21 @@ const DATA = {
 const slides = [...document.querySelectorAll(".slide")];
 const stage = document.getElementById("stage");
 let cur = 0;
+
+/* 순차 등장: 슬라이드 안의 요소에 DOM 순서대로 --i 를 붙인다.
+   .active 가 켜지면 각 요소가 자신의 시각에 차례로 나타난다(재진입할 때마다 다시 재생). */
+const SEQ_SEL = ".kicker, h1, h2, .lead, .flow .step, .flow .arrow, .sentence .hl, .tok, .calc, " +
+  ".tile, .card, .mask-row, table.kv tbody tr, .meta span, .legend, " +
+  ".pl-box, .pl-arrow, .lane, .pstep, .parrow, .pl-bonus, .repo-strip, .stagebar .lab";
+slides.forEach(s => {
+  const els = [...s.querySelectorAll(SEQ_SEL)];
+  // 요소가 많은 슬라이드는 간격을 줄여 총 등장 시간을 2초 안팎으로 맞춘다
+  s.style.setProperty("--step", Math.min(0.13, 2.0 / Math.max(1, els.length)).toFixed(3) + "s");
+  els.forEach((el, i) => {
+    el.setAttribute("data-seq", "");
+    el.style.setProperty("--i", Math.min(i, 40));
+  });
+});
 function fit() {
   const s = Math.min(innerWidth / 1300, innerHeight / 740);
   stage.style.transform = `scale(${s})`;
@@ -609,9 +758,9 @@ function drawAblation() {
   txt(g, (L + W - R) / 2, H - 2, "정확도 (108문장)", { "text-anchor": "middle" });
   rows.forEach((r, i) => {
     const y = T + i * ((H - T - B) / rows.length) + 6;
-    txt(g, L - 12, y + bh / 2 + 5, r.k, { "text-anchor": "end", class: r.hl ? "lbl" : "" });
-    const p = el("path", { d: barPath(x(0), y, x(r.v) - x(0), bh, true), fill: r.hl ? "var(--series-1)" : "var(--neutral-mark)" }, g);
-    txt(g, x(r.v) + 8, y + bh / 2 + 5, r.v.toFixed(3), { class: "lbl" });
+    txt(g, L - 12, y + bh / 2 + 5, r.k, { "text-anchor": "end", class: (r.hl ? "lbl " : "") + "anim-fade", style: `--i:${i}` });
+    const p = el("path", { d: barPath(x(0), y, x(r.v) - x(0), bh, true), fill: r.hl ? "var(--series-1)" : "var(--neutral-mark)", class: "anim-bx", style: `--i:${i}` }, g);
+    txt(g, x(r.v) + 8, y + bh / 2 + 5, r.v.toFixed(3), { class: "lbl anim-fade", style: `--i:${i}` });
     const hit = el("rect", { x: L, y: y - 4, width: W - L, height: bh + 8, class: "hit" }, g);
     hover(hit, `<b>${r.k}</b><br>정확도 ${r.v.toFixed(4)}<br>${r.note}`);
   });
@@ -630,16 +779,17 @@ function drawHoldout() {
     txt(g, L - 8, y(t) + 4, t.toFixed(2), { "text-anchor": "end" });
   }
   txt(g, 14, T + (H - T - B) / 2, "F1 (1회 평가)", { transform: `rotate(-90 14 ${T + (H - T - B) / 2})`, "text-anchor": "middle" });
-  el("polyline", { points: rows.map((r, i) => `${x(i)},${y(r.f1)}`).join(" "), fill: "none", stroke: "var(--series-1)", "stroke-width": 2 }, g);
+  const hoLine = el("polyline", { points: rows.map((r, i) => `${x(i)},${y(r.f1)}`).join(" "), fill: "none", stroke: "var(--series-1)", "stroke-width": 2, class: "anim-draw" }, g);
+  hoLine.style.setProperty("--len", Math.ceil(hoLine.getTotalLength()));
   rows.forEach((r, i) => {
     const last = i === n - 1;
-    el("circle", { cx: x(i), cy: y(r.f1), r: last ? 8 : 6, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2 }, g);
-    txt(g, x(i), H - B + 22, r.m, { "text-anchor": "middle" });
-    txt(g, x(i), H - B + 42, `F1 ${r.f1.toFixed(3)}`, { "text-anchor": "middle", class: last ? "lbl" : "" });
+    el("circle", { cx: x(i), cy: y(r.f1), r: last ? 8 : 6, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2, class: "anim-pop", style: `--i:${i}` }, g);
+    txt(g, x(i), H - B + 22, r.m, { "text-anchor": "middle", class: "anim-fade", style: `--i:${i}` });
+    txt(g, x(i), H - B + 42, `F1 ${r.f1.toFixed(3)}`, { "text-anchor": "middle", class: (last ? "lbl " : "") + "anim-fade", style: `--i:${i}` });
     const hit = el("rect", { x: x(i) - (W - L - R) / n / 2, y: T, width: (W - L - R) / n, height: H - T - B, class: "hit" }, g);
     hover(hit, `<b>${r.k} · ${r.m}</b><br>정밀도 ${r.p.toFixed(3)} · 재현율 ${r.r.toFixed(3)} · F1 ${r.f1.toFixed(3)}<br>실패: ${r.fail}`);
   });
-  txt(g, x(n - 1), y(rows[n - 1].f1) - 16, "최종 독립 평가", { "text-anchor": "middle", class: "lbl" });
+  txt(g, x(n - 1), y(rows[n - 1].f1) - 16, "최종 독립 평가", { "text-anchor": "middle", class: "lbl anim-fade", style: `--i:${n}` });
   txt(g, W - R, T + 2, "세로축은 0.88부터 시작", { "text-anchor": "end", style: "font-size:12px" });
 }
 
@@ -665,13 +815,13 @@ function drawCoverage() {
   groups.forEach((d, i) => {
     const gx = L + i * gw + (gw - bw * 3 - 4) / 2;
     COV_SERIES.forEach((s, j) => {
-      const bx = gx + j * (bw + 2), v = d[s.key];
-      el("path", { d: barPath(bx, y(v), bw, y(0) - y(v), false), fill: s.c }, g);
-      txt(g, bx + bw / 2, y(v) - 6, v.toFixed(2), { "text-anchor": "middle", class: "lbl", style: "font-size:12px" });
+      const bx = gx + j * (bw + 2), v = d[s.key], k = (i * 3 + j) * 0.62;
+      el("path", { d: barPath(bx, y(v), bw, y(0) - y(v), false), fill: s.c, class: "anim-by", style: `--i:${k}` }, g);
+      txt(g, bx + bw / 2, y(v) - 6, v.toFixed(2), { "text-anchor": "middle", class: "lbl anim-fade", style: `font-size:12px;--i:${k}` });
       const hit = el("rect", { x: bx - 1, y: T, width: bw + 2, height: H - T - B, class: "hit" }, g);
       hover(hit, `<b>${d.g}</b><br>${s.name}: ${v.toFixed(3)}`);
     });
-    txt(g, L + i * gw + gw / 2, H - B + 22, d.g, { "text-anchor": "middle" });
+    txt(g, L + i * gw + gw / 2, H - B + 22, d.g, { "text-anchor": "middle", class: "anim-fade", style: `--i:${(i * 3 + 2) * 0.62}` });
     if (i === 1) el("line", { x1: L + 2 * gw, x2: L + 2 * gw, y1: T, y2: H - B + 8, stroke: "var(--line)", "stroke-dasharray": "4 4" }, g);
   });
 }
@@ -694,13 +844,13 @@ function drawSplit() {
   rows.forEach((d, i) => {
     const y = T + i * ((H - T - B) / rows.length) + ((H - T - B) / rows.length - rh) / 2;
     const tot = d.ok + d.neutral + d.wrong; let acc = 0;
-    txt(g, L - 14, y + rh / 2 + 5, d.g, { "text-anchor": "end", class: "lbl", style: "font-size:15px" });
+    txt(g, L - 14, y + rh / 2 + 5, d.g, { "text-anchor": "end", class: "lbl anim-fade", style: `font-size:15px;--i:${i * 3}` });
     SPLIT.forEach((s, j) => {
       const v = d[s.key] / tot, x0 = x(acc), w = x(acc + v) - x0 - (j < 2 ? 2 : 0);
-      el("path", { d: j === 2 ? barPath(x0, y, w, rh, true) : `M${x0},${y}h${w}v${rh}h${-w}Z`, fill: s.c }, g);
+      el("path", { d: j === 2 ? barPath(x0, y, w, rh, true) : `M${x0},${y}h${w}v${rh}h${-w}Z`, fill: s.c, class: "anim-bx", style: `--i:${i * 3 + j}` }, g);
       const label = `${s.name.split(" (")[0]} ${d[s.key].toLocaleString()} (${(v * 100).toFixed(0)}%)`;
-      if (w > 150) txt(g, x0 + 12, y + rh / 2 + 5, label, { style: "font-size:14px;font-weight:700;fill:#fff" });
-      else txt(g, x0 + w / 2, y + rh + 18, `${d[s.key]} (${(v * 100).toFixed(0)}%)`, { "text-anchor": "middle", class: "lbl" });
+      if (w > 150) txt(g, x0 + 12, y + rh / 2 + 5, label, { style: `font-size:14px;font-weight:700;fill:#fff;--i:${i * 3 + j}` , class: "anim-fade" });
+      else txt(g, x0 + w / 2, y + rh + 18, `${d[s.key]} (${(v * 100).toFixed(0)}%)`, { "text-anchor": "middle", class: "lbl anim-fade", style: `--i:${i * 3 + j}` });
       const hit = el("rect", { x: x0, y, width: Math.max(w, 2), height: rh, class: "hit" }, g);
       hover(hit, `<b>${d.g}</b><br>${s.name}: ${d[s.key].toLocaleString()}개 / ${tot.toLocaleString()}개 (${(v * 100).toFixed(1)}%)`);
       acc += v;
@@ -724,30 +874,31 @@ function drawLC(id, d) {
   for (let t = 0.5; t <= 0.9001; t += 0.1) { el("line", { x1: L, x2: W - R, y1: y(t), y2: y(t), class: "grid" }, g); txt(g, L - 8, y(t) + 4, t.toFixed(1), { "text-anchor": "end" }); }
   [10, 100, 1000, 10000].forEach(n => txt(g, x(n), H - B + 20, n.toLocaleString(), { "text-anchor": "middle" }));
   txt(g, (L + W - R) / 2, H - 4, "학습 데이터 수 (로그 눈금)", { "text-anchor": "middle" });
-  // 규칙 수평선
-  el("line", { x1: L, x2: W - R, y1: y(d.rule), y2: y(d.rule), stroke: "var(--series-2)", "stroke-width": 2, "stroke-dasharray": "6 5" }, g);
-  txt(g, W - R, y(d.rule) - 8, `규칙 ${d.rule.toFixed(3)}`, { "text-anchor": "end", class: "lbl" });
-  // TF-IDF 선 + 표준편차
-  el("polyline", { points: d.tfidf.map(([n, m]) => `${x(n)},${y(m)}`).join(" "), fill: "none", stroke: "var(--series-1)", "stroke-width": 2 }, g);
-  d.tfidf.forEach(([n, m, sd]) => {
+  // 규칙 수평선 (기준선은 먼저 나타난다)
+  el("line", { x1: L, x2: W - R, y1: y(d.rule), y2: y(d.rule), stroke: "var(--series-2)", "stroke-width": 2, "stroke-dasharray": "6 5", class: "anim-fade", style: "--i:0" }, g);
+  txt(g, W - R, y(d.rule) - 8, `규칙 ${d.rule.toFixed(3)}`, { "text-anchor": "end", class: "lbl anim-fade", style: "--i:0" });
+  // TF-IDF 선: 학습 데이터가 늘어나는 순서로 왼쪽에서 오른쪽으로 그어진다
+  const lcLine = el("polyline", { points: d.tfidf.map(([n, m]) => `${x(n)},${y(m)}`).join(" "), fill: "none", stroke: "var(--series-1)", "stroke-width": 2, class: "anim-draw slow" }, g);
+  lcLine.style.setProperty("--len", Math.ceil(lcLine.getTotalLength()));
+  d.tfidf.forEach(([n, m, sd], idx) => {
     el("line", { x1: x(n), x2: x(n), y1: y(m - sd), y2: y(m + sd), stroke: "var(--series-1)", "stroke-width": 1.5, opacity: .55 }, g);
-    el("circle", { cx: x(n), cy: y(m), r: 5, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2 }, g);
+    el("circle", { cx: x(n), cy: y(m), r: 5, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2, class: "anim-pop", style: `--i:${idx}` }, g);
     const hit = el("circle", { cx: x(n), cy: y(m), r: 14, class: "hit" }, g);
     hover(hit, `<b>TF-IDF · 학습 ${n.toLocaleString()}개</b><br>정확도 ${m.toFixed(3)} ± ${sd.toFixed(3)}<br>규칙 ${d.rule.toFixed(3)}보다 ${m >= d.rule ? "높음" : "낮음"}`);
   });
   const lastT = d.tfidf[d.tfidf.length - 1];
-  txt(g, x(lastT[0]) - 6, y(lastT[1]) - 12, `TF-IDF ${lastT[1].toFixed(3)}`, { "text-anchor": "end", class: "lbl" });
-  // 혼합 별
+  txt(g, x(lastT[0]) - 6, y(lastT[1]) - 12, `TF-IDF ${lastT[1].toFixed(3)}`, { "text-anchor": "end", class: "lbl anim-fade", style: `--i:${d.tfidf.length - 1}` });
+  // 혼합 별: 해당 학습 단계에서 나타난다
   d.hybrid.forEach(([n, v]) => {
-    const s = 9, cx = x(n), cy = y(v);
+    const s = 9, cx = x(n), cy = y(v), idx = d.tfidf.findIndex(r => r[0] === n);
     const pts = [...Array(10)].map((_, k) => { const a = Math.PI / 5 * k - Math.PI / 2, rr = k % 2 ? s * 0.45 : s; return `${cx + rr * Math.cos(a)},${cy + rr * Math.sin(a)}`; }).join(" ");
-    el("polygon", { points: pts, fill: "var(--series-3)", stroke: "var(--surface-1)", "stroke-width": 1.5 }, g);
+    el("polygon", { points: pts, fill: "var(--series-3)", stroke: "var(--surface-1)", "stroke-width": 1.5, class: "anim-pop", style: `--i:${idx}` }, g);
     const t = d.tfidf.find(r => r[0] === n)[1];
     const hit = el("circle", { cx, cy, r: 14, class: "hit" }, g);
     hover(hit, `<b>혼합 · 학습 ${n.toLocaleString()}개</b><br>정확도 ${v.toFixed(3)}<br>TF-IDF 단독 ${t.toFixed(3)} · 규칙 ${d.rule.toFixed(3)}`);
   });
   const h100 = d.hybrid[0];
-  txt(g, x(h100[0]) + 12, y(h100[1]) - 10, `혼합 ${h100[1].toFixed(3)}`, { class: "lbl" });
+  txt(g, x(h100[0]) + 12, y(h100[1]) - 10, `혼합 ${h100[1].toFixed(3)}`, { class: "lbl anim-fade", style: "--i:3" });
 }
 
 function drawAll() {
